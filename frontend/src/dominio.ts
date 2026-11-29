@@ -36,6 +36,13 @@ export {
 } from '../../backend/src/dominio/planPagos';
 export { LONGITUD_MINIMA_PASSWORD, seVinculaACliente } from '../../backend/src/dominio/usuario';
 export {
+  CLAVES_CONFIGURACION,
+  DEFINICION_CONFIGURACION,
+  estaEnRango,
+  type ClaveConfiguracion,
+  type Configuracion,
+} from '../../backend/src/dominio/configuracion';
+export {
   calcularDesplazamiento,
   POR_PAGINA_POR_DEFECTO,
   type Pagina,

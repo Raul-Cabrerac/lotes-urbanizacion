@@ -10,6 +10,7 @@ import { autenticar, usuarioDe } from './http/middlewares/seguridad';
 import {
   rutasAuth,
   rutasClientes,
+  rutasConfiguracion,
   rutasLotes,
   rutasPagos,
   rutasPortal,
@@ -68,6 +69,7 @@ export function crearApp(servicios: Servicios, opciones: OpcionesApp = {}): Expr
   api.use('/usuarios', rutasUsuarios(servicios));
   api.use('/portal', rutasPortal(servicios));
   api.use('/reportes', rutasReportes(servicios));
+  api.use('/configuracion', rutasConfiguracion(servicios));
   app.use('/api', api);
 
   app.use('/api', (_req, res) => {

@@ -267,4 +267,45 @@ describe('reserva', () => {
       );
     });
   });
+
+  // docs/DECISIONES.md §20: el administrador fija el porcentaje del anticipo mínimo.
+  describe('anticipo con el porcentaje de la configuración', () => {
+    const PRECIO_DEL_LOTE = 80000; // con 20 %, su anticipo mínimo es Bs 16.000
+
+    it('devuelve el 20 % del precio cuando el administrador fijó el 20 %', () => {
+      // Arrange
+      const porcentaje = 20;
+      // Act
+      const minimo = anticipoMinimo(PRECIO_DEL_LOTE, porcentaje);
+      // Assert
+      expect(minimo).toBe(16000);
+    });
+
+    it('no lanza error cuando el anticipo es exactamente el 20 % fijado (Bs 16.000)', () => {
+      // Arrange
+      const anticipo = 16000;
+      // Act
+      const validar = () => validarAnticipo(anticipo, PRECIO_DEL_LOTE, 20);
+      // Assert
+      expect(validar).not.toThrow();
+    });
+
+    it('lanza ANTICIPO_INSUFICIENTE cuando el anticipo cubre el 10 % pero el administrador fijó el 20 %', () => {
+      // Arrange
+      const anticipoDel10 = 8000;
+      // Act + Assert
+      expect(() => validarAnticipo(anticipoDel10, PRECIO_DEL_LOTE, 20)).toThrow(
+        expect.objectContaining({ codigo: 'ANTICIPO_INSUFICIENTE' }),
+      );
+    });
+
+    it('no lanza error con un anticipo de 1 centavo cuando el administrador fijó el 0 %', () => {
+      // Arrange
+      const unCentavo = 0.01;
+      // Act
+      const validar = () => validarAnticipo(unCentavo, PRECIO_DEL_LOTE, 0);
+      // Assert
+      expect(validar).not.toThrow();
+    });
+  });
 });

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MOTIVO_VENCIMIENTO_RESERVA } from '../../../src/aplicacion/servicios/expirarReserva';
 import { ReservaServicio } from '../../../src/aplicacion/servicios/ReservaServicio';
+import { CONFIGURACION_POR_DEFECTO } from '../../../src/dominio/configuracion';
 import { ErrorConflicto } from '../../../src/dominio/errores';
 import { OPERACIONES_LOTE } from '../../../src/dominio/lote';
 import {
@@ -582,6 +583,43 @@ describe('ReservaServicio', () => {
       const procesar = () => servicio.procesarVencidas();
       // Assert
       await expect(procesar()).rejects.toBe(errorSimulado);
+    });
+  });
+
+  // docs/DECISIONES.md §20: el anticipo mínimo sale de la configuración del administrador.
+  describe('crear con la configuración del administrador', () => {
+    const configuracionCon20 = { obtener: vi.fn().mockResolvedValue({ ...CONFIGURACION_POR_DEFECTO, porcentajeMinimoAnticipo: 20 }) };
+    const reposParaReservar = () => ({
+      lotes: { buscarPorId: vi.fn().mockResolvedValue(loteDisponible), cambiarEstadoSi: vi.fn().mockResolvedValue(true) },
+      clientes: { buscarPorId: vi.fn().mockResolvedValue({ id: 7 }) },
+      proyectos: { buscarPorId: vi.fn().mockResolvedValue({ id: 1, estado: 'PUBLICADO' }) },
+      reservas: {
+        buscarActivaPorLote: vi.fn().mockResolvedValue(null),
+        crear: vi.fn().mockResolvedValue({ id: 15 }),
+        buscarPorId: vi.fn().mockResolvedValue(vistaReserva(15)),
+      },
+    });
+
+    it('lanza ANTICIPO_INSUFICIENTE sin reservar cuando el anticipo cubre el 10 % pero el administrador fijó el 20 %', async () => {
+      // Arrange
+      const repos = reposParaReservar();
+      const servicio = new ReservaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy(), configuracionCon20);
+      // Act + Assert
+      await expect(servicio.crear({ loteId: 1, clienteId: 7, anticipo: 4500 }, usuarioAsesor)).rejects.toMatchObject({
+        codigo: 'ANTICIPO_INSUFICIENTE',
+      });
+      expect(repos.lotes.cambiarEstadoSi).not.toHaveBeenCalled();
+      expect(repos.reservas.crear).not.toHaveBeenCalled();
+    });
+
+    it('crea la reserva cuando el anticipo es exactamente el 20 % que fijó el administrador (Bs 9.000)', async () => {
+      // Arrange
+      const repos = reposParaReservar();
+      const servicio = new ReservaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy(), configuracionCon20);
+      // Act
+      await servicio.crear({ loteId: 1, clienteId: 7, anticipo: 9000 }, usuarioAsesor);
+      // Assert
+      expect(repos.reservas.crear).toHaveBeenCalledWith(expect.objectContaining({ anticipo: 9000 }));
     });
   });
 });

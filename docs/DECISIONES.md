@@ -263,7 +263,7 @@ convenciones del equipo (archivos cortos, sin `any` ni `!`, un repositorio por a
   - **Los valores iniciales de los formularios son sugerencias, no reglas:** 7 días de reserva y,
     en la venta, modalidad financiada, cuota inicial del 20 % y 12 cuotas. El backend no los exige y
     las pruebas no los tratan como reglas. Están con nombre en `ModalReserva.tsx` y
-    `ModalVenta.tsx`.
+    `ModalVenta.tsx`; los días de la reserva los fija ahora el administrador (§20).
 - **Por qué:** son reglas del negocio. Escritas aquí y junto al código, nadie tiene que adivinar
   si un valor es una regla o un descuido, ni volver a preguntarlo.
 
@@ -366,3 +366,34 @@ convenciones del equipo (archivos cortos, sin `any` ni `!`, un repositorio por a
     pero no permite saltar a una página ni mostrar «Página 2 de 5».
 - **Por qué:** con `LIMIT`/`OFFSET`, la base solo envía las filas que se muestran. Responder igual
   que antes cuando no se pide una página evita tocar las pantallas y pruebas que no la necesitan.
+
+## 20. Configuración del administrador
+
+- **Contexto:** junto con los pedidos del docente posteriores a la defensa (2026-11-25), el grupo
+  pidió que los valores clave del negocio no queden fijos en el código: el administrador tiene que
+  poder cambiarlos sin pedir una versión nueva.
+- **Elegido:**
+  - Pantalla **Configuración** (`/configuracion`, solo admin) con tres valores:
+    - porcentaje mínimo del anticipo de la reserva (0 a 99 %, 10 % por defecto, §18);
+    - días de vencimiento que propone el formulario de reserva (1 a 365, 7 por defecto, §15);
+    - máximo de cuotas de una venta financiada (1 a 240, 240 por defecto).
+  - Los rangos y los valores por defecto están una sola vez en `dominio/configuracion.ts`
+    (`DEFINICION_CONFIGURACION`), con `validarConfiguracion` (código `CONFIGURACION_INVALIDA`, 422).
+    El frontend arma el formulario a partir de esa definición, por `frontend/src/dominio.ts` (§14).
+  - Se guarda en la tabla `configuracion` (migración `003_configuracion.sql`): una fila por cada
+    valor que el administrador cambió, con quién y cuándo. Un valor sin fila usa su valor por
+    defecto, así que una base nueva, o reiniciada por los E2E, arranca con los valores de siempre.
+  - Las reglas del dominio reciben el valor como parámetro (`validarAnticipo`, `anticipoMinimo`,
+    `generarPlanDePagos`), con el valor anterior por defecto. `ReservaServicio` y `VentaServicio`
+    leen la configuración de `ConfiguracionServicio` (puerto `FuenteConfiguracion`); si no se les
+    inyecta, usan los valores por defecto (`CONFIGURACION_FIJA`). Así las pruebas que ya existían
+    no cambian.
+  - `GET /api/configuracion` lo puede leer también el asesor (permiso `configuracion:ver`): los
+    formularios de reserva y venta proponen el mínimo y avisan el máximo con el valor vigente.
+    Cambiarla exige `configuracion:gestionar` (solo admin).
+- **Fuera del alcance:** un cambio rige para las operaciones nuevas. Las reservas y ventas ya
+  registradas no se recalculan.
+- **Alternativas:** variables de entorno (exigen reiniciar el servidor y no las cambia el
+  administrador) o una tabla genérica clave-valor sin rangos (se podría guardar cualquier cosa).
+- **Por qué:** el administrador decide la política comercial sin tocar el código, y la validación
+  sigue en el dominio, donde se prueba con unitarias.

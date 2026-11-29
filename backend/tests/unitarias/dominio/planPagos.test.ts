@@ -929,4 +929,41 @@ describe('planPagos', () => {
       );
     });
   });
+
+  // docs/DECISIONES.md §20: el administrador fija el máximo de cuotas de una venta.
+  describe('generarPlanDePagos con el máximo de cuotas de la configuración', () => {
+    const financiada = (numeroCuotas: number): CondicionesVenta => ({
+      precioPactado: 48000,
+      modalidad: 'FINANCIADO',
+      cuotaInicial: 0,
+      numeroCuotas,
+      fechaVenta: '2026-03-15',
+      maximoCuotas: 24,
+    });
+
+    it('genera 24 cuotas cuando se piden exactamente las 24 que fijó el administrador', () => {
+      // Arrange
+      const condiciones = financiada(24);
+      // Act
+      const cuotas = generarPlanDePagos(condiciones);
+      // Assert
+      expect(cuotas).toHaveLength(24);
+    });
+
+    it('lanza NUMERO_CUOTAS_INVALIDO cuando se pide una cuota más de las 24 que fijó el administrador', () => {
+      // Arrange
+      const condiciones = financiada(25);
+      // Act + Assert
+      expect(() => generarPlanDePagos(condiciones)).toThrow(expect.objectContaining({ codigo: 'NUMERO_CUOTAS_INVALIDO' }));
+    });
+
+    it('acepta hasta MAX_CUOTAS cuando no se indica un máximo', () => {
+      // Arrange
+      const condiciones: CondicionesVenta = { ...financiada(MAX_CUOTAS), maximoCuotas: undefined };
+      // Act
+      const cuotas = generarPlanDePagos(condiciones);
+      // Assert
+      expect(cuotas).toHaveLength(MAX_CUOTAS);
+    });
+  });
 });

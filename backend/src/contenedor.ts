@@ -9,6 +9,7 @@
 import type { Reloj } from './aplicacion/puertos';
 import { AuthServicio } from './aplicacion/servicios/AuthServicio';
 import { ClienteServicio } from './aplicacion/servicios/ClienteServicio';
+import { ConfiguracionServicio } from './aplicacion/servicios/ConfiguracionServicio';
 import { ImportacionKmlServicio } from './aplicacion/servicios/ImportacionKmlServicio';
 import { LoteServicio } from './aplicacion/servicios/LoteServicio';
 import { PagoServicio } from './aplicacion/servicios/PagoServicio';
@@ -44,17 +45,19 @@ export function crearContenedor({
   const hasher = new HasherBcrypt(bcryptRondas);
   const tokens = new ServicioTokensJwt(jwtSecreto, jwtExpiraEn);
 
+  const configuracion = new ConfiguracionServicio(uow, reloj);
   const proyectos = new ProyectoServicio(uow);
-  const ventas = new VentaServicio(uow, reloj);
+  const ventas = new VentaServicio(uow, reloj, configuracion);
   const clientes = new ClienteServicio(uow, ventas);
 
   return {
     auth: new AuthServicio(uow, hasher, tokens),
+    configuracion,
     proyectos,
     lotes: new LoteServicio(uow, proyectos, reloj),
     importacionKml: new ImportacionKmlServicio(uow, proyectos, new LectorKmlXml()),
     clientes,
-    reservas: new ReservaServicio(uow, reloj),
+    reservas: new ReservaServicio(uow, reloj, configuracion),
     ventas,
     pagos: new PagoServicio(uow, ventas, reloj),
     usuarios: new UsuarioServicio(uow, hasher),

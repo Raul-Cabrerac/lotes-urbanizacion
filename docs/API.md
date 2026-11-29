@@ -56,7 +56,7 @@ Base: `http://localhost:3000/api`. El frontend la llama a través del proxy de V
 | GET | `/clientes/:id` | admin, asesor | Detalle con sus reservas y ventas |
 | PUT | `/clientes/:id` | admin, asesor | Editar cliente |
 | GET | `/reservas?estado=&clienteId=&loteId=&proyectoId=` | admin, asesor | Listar reservas. Paginable |
-| POST | `/reservas` | admin, asesor | Reservar `{ loteId, clienteId, anticipo, metodoAnticipo?, fechaVencimiento?, observacion? }`: el anticipo es obligatorio (al menos el 10 % del precio del lote) |
+| POST | `/reservas` | admin, asesor | Reservar `{ loteId, clienteId, anticipo, metodoAnticipo?, fechaVencimiento?, observacion? }`: el anticipo es obligatorio (al menos el porcentaje de la configuración, 10 % por defecto, del precio del lote) |
 | GET | `/reservas/:id` | admin, asesor | Detalle de una reserva |
 | POST | `/reservas/:id/cancelar` | admin, asesor | Cancelar `{ motivo? }`: el lote vuelve a DISPONIBLE |
 | GET | `/ventas?clienteId=&proyectoId=&estado=` | admin, asesor, cliente* | Listar ventas. Paginable |
@@ -71,6 +71,8 @@ Base: `http://localhost:3000/api`. El frontend la llama a través del proxy de V
 | POST | `/usuarios` | admin | Crear usuario `{ nombre, email, password, rol, clienteId? }` |
 | PATCH | `/usuarios/:id` | admin | Activar o desactivar `{ activo }` |
 | GET | `/reportes/resumen` | admin | Reporte por proyecto: vendido, cobrado, por cobrar, vencido |
+| GET | `/configuracion` | admin, asesor | Valores clave vigentes: `{ porcentajeMinimoAnticipo, diasReservaSugeridos, maximoCuotas }`. El asesor la lee para proponer valores en los formularios |
+| PUT | `/configuracion` | admin | Cambiar uno o más valores (los que no se envían no cambian). Devuelve la configuración completa. Rangos: anticipo 0 a 99 % con 2 decimales; días sugeridos 1 a 365; máximo de cuotas 1 a 240 (docs/DECISIONES.md §20) |
 | POST | `/pruebas/reiniciar` | público, **solo con `ENTORNO=pruebas`** | Vuelve a los datos demo (lo usan los E2E) |
 
 \* El cliente solo recibe sus propias ventas; si pide la de otro cliente recibe **403**.
@@ -121,7 +123,8 @@ Los códigos del dominio están definidos una sola vez en `backend/src/dominio/e
 | `PROYECTO_SIN_LOTES` | 422 | `dominio/proyecto.ts` | Publicar sin lotes |
 | `PROYECTO_PUBLICADO_SIN_LOTES` | 409 | `dominio/lote.ts` | Eliminar el último lote de un proyecto ya PUBLICADO |
 | `FECHA_VENCIMIENTO_INVALIDA` | 422 | `dominio/reserva.ts` | Vencimiento anterior a hoy |
-| `ANTICIPO_INVALIDO` · `ANTICIPO_INSUFICIENTE` · `ANTICIPO_EXCEDE_PRECIO` | 422 | `dominio/reserva.ts` | Reservar con un anticipo que no es un monto válido, que no llega al 10 % del precio del lote, o que iguala o supera ese precio |
+| `ANTICIPO_INVALIDO` · `ANTICIPO_INSUFICIENTE` · `ANTICIPO_EXCEDE_PRECIO` | 422 | `dominio/reserva.ts` | Reservar con un anticipo que no es un monto válido, que no llega al porcentaje mínimo de la configuración (10 % por defecto), o que iguala o supera el precio del lote |
+| `CONFIGURACION_INVALIDA` | 422 | `dominio/configuracion.ts` | El administrador guardó un valor fuera de su rango; `detalles` trae uno por cada valor mal |
 | `ANTICIPO_EXCEDE_COBRO_AL_FIRMAR` | 422 | `dominio/venta.ts` | Vender un lote reservado cuando su anticipo supera lo que se cobra al firmar (por ejemplo, una cuota inicial menor al anticipo) |
 | `RESERVA_NO_ACTIVA` | 409 | `dominio/reserva.ts`, `ReservaServicio` | Cancelar una reserva que ya no está ACTIVA, o que otro usuario cerró al mismo tiempo |
 | `PRECIO_PACTADO_INVALIDO` · `CUOTA_INICIAL_INVALIDA` · `NUMERO_CUOTAS_INVALIDO` · `FECHA_PRIMERA_CUOTA_INVALIDA` | 422 | `dominio/planPagos.ts` | Plan de pagos imposible |

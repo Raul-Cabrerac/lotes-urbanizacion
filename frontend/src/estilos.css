@@ -827,6 +827,9 @@ select:open::picker-icon {
   flex-direction: column;
   gap: 1rem;
 }
+.formulario-configuracion {
+  max-width: 40rem;
+}
 .campo {
   display: flex;
   flex-direction: column;

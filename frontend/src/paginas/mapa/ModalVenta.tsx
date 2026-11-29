@@ -54,6 +54,10 @@ export function ModalVenta({
   const [fechaPrimeraCuota, setFechaPrimeraCuota] = useState('');
   const [metodo, setMetodo] = useState<MetodoPago>(METODO_PAGO_POR_DEFECTO);
   const { enviar, enviando, error, setError } = useEnvio({ alConflicto: onConflicto });
+  // El máximo de cuotas lo fija el administrador (docs/DECISIONES.md §20); la vista previa del
+  // backend ya lo aplica, el campo solo lo anticipa.
+  const configuracion = useDatos(() => api.configuracion.obtener(), []);
+  const maximoCuotas = configuracion.datos?.maximoCuotas ?? MAX_CUOTAS;
 
   const condiciones = {
     modalidad,
@@ -128,8 +132,8 @@ export function ModalVenta({
                   <Campo etiqueta="Cuota inicial (Bs)">
                     <input type="number" min="0" step="0.01" value={cuotaInicial} onChange={(e) => setCuotaInicial(e.target.value)} data-testid="venta-cuota-inicial" />
                   </Campo>
-                  <Campo etiqueta="Número de cuotas *">
-                    <input type="number" min="1" max={MAX_CUOTAS} step="1" value={numeroCuotas} onChange={(e) => setNumeroCuotas(e.target.value)} required data-testid="venta-numero-cuotas" />
+                  <Campo etiqueta="Número de cuotas *" ayuda={`Hasta ${maximoCuotas}.`}>
+                    <input type="number" min="1" max={maximoCuotas} step="1" value={numeroCuotas} onChange={(e) => setNumeroCuotas(e.target.value)} required data-testid="venta-numero-cuotas" />
                   </Campo>
                 </div>
                 <Campo etiqueta="Vencimiento de la primera cuota" ayuda="Si se deja vacío: un mes después de hoy.">

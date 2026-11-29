@@ -21,6 +21,7 @@ const PERMISOS_ASESOR: readonly Permiso[] = [
   'ventas:ver',
   'ventas:registrar',
   'pagos:registrar',
+  'configuracion:ver',
 ];
 
 const PERMISOS_ADMIN: readonly Permiso[] = [
@@ -39,6 +40,8 @@ const PERMISOS_ADMIN: readonly Permiso[] = [
   'pagos:anular',
   'usuarios:gestionar',
   'reportes:ver',
+  'configuracion:ver',
+  'configuracion:gestionar',
 ];
 
 const PERMISOS_CLIENTE: readonly Permiso[] = ['ventas:ver', 'portal:ver'];

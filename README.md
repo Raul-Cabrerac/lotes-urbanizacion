@@ -193,8 +193,9 @@ DISPONIBLE ──reservar──► RESERVADO ──vender──► VENDIDO
 - Dos lotes de un mismo proyecto no ocupan el mismo terreno: pueden compartir un lado, pero no
   superponerse (al dibujar, al editar la forma o al importar un KML).
 - Solo se reserva un lote DISPONIBLE, con precio y de un proyecto PUBLICADO.
-- Reservar exige un anticipo de al menos el 10 % del precio del lote. Si el lote se vende a ese
-  cliente, el anticipo cuenta como parte de lo que se cobra al firmar.
+- Reservar exige un anticipo de al menos el 10 % del precio del lote (el administrador puede
+  cambiar ese porcentaje en Configuración). Si el lote se vende a ese cliente, el anticipo cuenta
+  como parte de lo que se cobra al firmar.
 - Se vende un lote DISPONIBLE, o uno RESERVADO solo al cliente de la reserva.
 - El precio pactado se guarda en la venta: si cambia el precio del lote, la venta no cambia.
 - Financiado: cuota inicial + N cuotas mensuales; los centavos sobrantes van en la última cuota.

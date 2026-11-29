@@ -9,6 +9,7 @@ import type { ComponentType } from 'react';
 import type { Permiso } from './dominio';
 import { ClienteDetalle } from './paginas/ClienteDetalle';
 import { Clientes } from './paginas/Clientes';
+import { Configuracion } from './paginas/Configuracion';
 import { MiPortal } from './paginas/MiPortal';
 import { ProyectoMapa } from './paginas/mapa/ProyectoMapa';
 import { Proyectos } from './paginas/Proyectos';
@@ -39,5 +40,11 @@ export const PANTALLAS: Pantalla[] = [
   { ruta: '/ventas/:id', permiso: 'ventas:ver', Pagina: VentaDetalle },
   { ruta: '/reportes', permiso: 'reportes:ver', Pagina: Reportes, menu: { texto: 'Reportes', testid: 'menu-reportes' } },
   { ruta: '/usuarios', permiso: 'usuarios:gestionar', Pagina: Usuarios, menu: { texto: 'Usuarios', testid: 'menu-usuarios' } },
+  {
+    ruta: '/configuracion',
+    permiso: 'configuracion:gestionar',
+    Pagina: Configuracion,
+    menu: { texto: 'Configuración', testid: 'menu-configuracion' },
+  },
   { ruta: '/mi-portal', permiso: 'portal:ver', Pagina: MiPortal, menu: { texto: 'Mis lotes', testid: 'menu-mi-portal' } },
 ];

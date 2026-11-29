@@ -39,6 +39,8 @@ export interface CondicionesVenta {
   numeroCuotas?: number; // solo FINANCIADO
   fechaVenta: FechaISO;
   fechaPrimeraCuota?: FechaISO; // por defecto: un mes después de la venta
+  /** Máximo de cuotas que fijó el administrador (docs/DECISIONES.md §20); por defecto, MAX_CUOTAS. */
+  maximoCuotas?: number;
 }
 
 /**
@@ -76,10 +78,11 @@ export function generarPlanDePagos(c: CondicionesVenta): CuotaNueva[] {
   if (comparar(inicial, c.precioPactado) >= 0) {
     throw new ErrorReglaNegocio('CUOTA_INICIAL_INVALIDA', 'La cuota inicial debe ser menor al precio pactado.');
   }
-  if (!Number.isInteger(numeroCuotas) || numeroCuotas < 1 || numeroCuotas > MAX_CUOTAS) {
+  const maximoCuotas = c.maximoCuotas ?? MAX_CUOTAS;
+  if (!Number.isInteger(numeroCuotas) || numeroCuotas < 1 || numeroCuotas > maximoCuotas) {
     throw new ErrorReglaNegocio(
       'NUMERO_CUOTAS_INVALIDO',
-      `El número de cuotas debe ser un entero entre 1 y ${MAX_CUOTAS}.`,
+      `El número de cuotas debe ser un entero entre 1 y ${maximoCuotas}.`,
     );
   }
   if (c.fechaPrimeraCuota && c.fechaPrimeraCuota < c.fechaVenta) {

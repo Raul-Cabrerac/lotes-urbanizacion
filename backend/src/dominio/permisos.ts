@@ -24,6 +24,9 @@ export const PERMISOS = {
   'pagos:anular': ['ADMIN'],
   'usuarios:gestionar': ['ADMIN'],
   'reportes:ver': ['ADMIN'],
+  // El asesor lee la configuración porque sus formularios la usan (anticipo mínimo, cuotas...).
+  'configuracion:ver': ['ADMIN', 'ASESOR'],
+  'configuracion:gestionar': ['ADMIN'],
   'portal:ver': ROLES.filter(seVinculaACliente), // el portal muestra las operaciones de su cliente
 } as const satisfies Record<string, readonly Rol[]>;
 

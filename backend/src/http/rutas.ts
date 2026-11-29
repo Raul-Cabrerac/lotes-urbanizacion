@@ -125,7 +125,7 @@ export function rutasVentas(s: Servicios): Router {
     res.json(paginacion ? await s.ventas.listarPagina(filtros, paginacion, usuario) : await s.ventas.listar(filtros, usuario));
   });
   r.post('/simular-plan', autorizar('ventas:registrar'), async (req, res) => {
-    res.json(s.ventas.simularPlan(parsear(esquemas.simulacionPlan, req.body)));
+    res.json(await s.ventas.simular(parsear(esquemas.simulacionPlan, req.body)));
   });
   r.post('/', autorizar('ventas:registrar'), async (req, res) => {
     res.status(201).json(await s.ventas.registrar(parsear(esquemas.venta, req.body), usuarioDe(req)));
@@ -181,6 +181,17 @@ export function rutasReportes(s: Servicios): Router {
   const r = Router();
   r.get('/resumen', autorizar('reportes:ver'), async (_req, res) => {
     res.json(await s.reportes.resumenGeneral());
+  });
+  return r;
+}
+
+export function rutasConfiguracion(s: Servicios): Router {
+  const r = Router();
+  r.get('/', autorizar('configuracion:ver'), async (_req, res) => {
+    res.json(await s.configuracion.obtener());
+  });
+  r.put('/', autorizar('configuracion:gestionar'), async (req, res) => {
+    res.json(await s.configuracion.actualizar(parsear(esquemas.configuracion, req.body), usuarioDe(req)));
   });
   return r;
 }

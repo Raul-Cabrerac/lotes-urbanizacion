@@ -7,6 +7,7 @@ import { alcanzaCliente, clienteDelAlcance } from '../../dominio/permisos';
 import {
   condicionesEfectivas,
   generarPlanDePagos,
+  MAX_CUOTAS,
   METODO_PAGO_POR_DEFECTO,
   NUMERO_CUOTA_AL_FIRMAR,
   resumirPlan,
@@ -15,7 +16,8 @@ import { OPERACIONES_RESERVA } from '../../dominio/reserva';
 import type { MetodoPago, ModalidadPago } from '../../dominio/tipos';
 import { restringir } from '../../dominio/transiciones';
 import { descontarAnticipo, validarVentaAnulable, ventaYaAnulada } from '../../dominio/venta';
-import type { FiltrosVentas, Reloj, UnidadDeTrabajo, UsuarioActual, VentaVista } from '../puertos';
+import type { FiltrosVentas, FuenteConfiguracion, Reloj, UnidadDeTrabajo, UsuarioActual, VentaVista } from '../puertos';
+import { CONFIGURACION_FIJA } from './ConfiguracionServicio';
 import { vencerReservaDelLote } from './expirarReserva';
 
 export interface EntradaVenta {
@@ -36,6 +38,7 @@ export class VentaServicio {
   constructor(
     private readonly uow: UnidadDeTrabajo,
     private readonly reloj: Reloj,
+    private readonly configuracion: FuenteConfiguracion = CONFIGURACION_FIJA,
   ) {}
 
   /** Un cliente solo ve sus propias ventas, aunque pida las de otro. */
@@ -60,8 +63,14 @@ export class VentaServicio {
   }
 
   /** Vista previa del cronograma antes de confirmar la venta (no guarda nada). */
-  simularPlan(entrada: EntradaSimulacion) {
-    return generarPlanDePagos({ ...entrada, fechaVenta: this.reloj.hoy() });
+  simularPlan(entrada: EntradaSimulacion, maximoCuotas = MAX_CUOTAS) {
+    return generarPlanDePagos({ ...entrada, fechaVenta: this.reloj.hoy(), maximoCuotas });
+  }
+
+  /** La vista previa con el máximo de cuotas que fijó el administrador (la usa la API). */
+  async simular(entrada: EntradaSimulacion) {
+    const { maximoCuotas } = await this.configuracion.obtener();
+    return this.simularPlan(entrada, maximoCuotas);
   }
 
   /**
@@ -74,6 +83,7 @@ export class VentaServicio {
    * del lote, la venta no se modifica.
    */
   async registrar(entrada: EntradaVenta, usuario: UsuarioActual) {
+    const { maximoCuotas } = await this.configuracion.obtener();
     await vencerReservaDelLote(this.uow, this.reloj, entrada.loteId);
     const ventaId = await this.uow.transaccion(async (repos) => {
       const lote = await repos.lotes.buscarPorId(entrada.loteId);
@@ -96,6 +106,7 @@ export class VentaServicio {
         numeroCuotas: entrada.numeroCuotas,
         fechaVenta: hoy,
         fechaPrimeraCuota: entrada.fechaPrimeraCuota,
+        maximoCuotas,
       });
       // El anticipo de la reserva ya está cobrado: se descuenta de lo que se cobra al firmar.
       const anticipo = reservaActiva?.anticipo ?? 0;

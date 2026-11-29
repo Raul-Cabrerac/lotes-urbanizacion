@@ -207,6 +207,13 @@ export const esquemas = {
   }),
 
   estadoUsuario: z.object({ activo: z.boolean({ error: 'Indique si el usuario está activo.' }) }),
+
+  /** Cambio parcial: solo se cambian los valores enviados. Los rangos los valida el dominio. */
+  configuracion: z.object({
+    porcentajeMinimoAnticipo: numero('El anticipo mínimo').optional(),
+    diasReservaSugeridos: numero('El plazo sugerido de la reserva').optional(),
+    maximoCuotas: numero('El máximo de cuotas').optional(),
+  }),
 };
 
 /**

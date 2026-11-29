@@ -1,6 +1,16 @@
 /** Funciones para cada endpoint de la API REST. */
 import { consulta, pedir } from './http';
-import type { EstadoLote, EstadoReserva, EstadoVenta, MetodoPago, ModalidadPago, Pagina, Paginacion, Rol } from '../dominio';
+import type {
+  Configuracion,
+  EstadoLote,
+  EstadoReserva,
+  EstadoVenta,
+  MetodoPago,
+  ModalidadPago,
+  Pagina,
+  Paginacion,
+  Rol,
+} from '../dominio';
 import type { Cliente, Lote, LoteDetalle, Poligono, Proyecto, ProyectoDetalle, ProyectoListado, Usuario } from './tipos';
 import type {
   ClienteDetalle,
@@ -151,5 +161,10 @@ export const api = {
 
   reportes: {
     resumen: () => pedir<Reporte>('GET', '/reportes/resumen'),
+  },
+
+  configuracion: {
+    obtener: () => pedir<Configuracion>('GET', '/configuracion'),
+    actualizar: (cambios: Partial<Configuracion>) => pedir<Configuracion>('PUT', '/configuracion', cambios),
   },
 };

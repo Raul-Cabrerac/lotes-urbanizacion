@@ -155,7 +155,7 @@ M1-08 y su perímetro) y `kml_con_errores.kml` (caso negativo: no se importa nad
 | Pantalla | `data-testid` |
 |---|---|
 | Inicio de sesión | `formulario-login`, `login-email`, `login-password`, `login-ingresar`, `login-error`, `login-demo-<correo>` |
-| Barra y avisos | `menu`, `menu-proyectos`, `menu-clientes`, `menu-reservas`, `menu-ventas`, `menu-reportes`, `menu-usuarios`, `menu-mi-portal`, `usuario-nombre`, `usuario-rol`, `boton-salir`, `aviso-exito`, `aviso-error` |
+| Barra y avisos | `menu`, `menu-proyectos`, `menu-clientes`, `menu-reservas`, `menu-ventas`, `menu-reportes`, `menu-usuarios`, `menu-configuracion`, `menu-mi-portal`, `usuario-nombre`, `usuario-rol`, `boton-salir`, `aviso-exito`, `aviso-error` |
 | Errores | `acceso-denegado`, `acceso-denegado-volver`, `no-encontrado`, `no-encontrado-volver` |
 | Proyectos | `nuevo-proyecto`, `proyecto-<id>` |
 | Formulario de proyecto | `modal-proyecto`, `proyecto-nombre`, `proyecto-ubicacion`, `proyecto-descripcion`, `proyecto-guardar`, `proyecto-cancelar` |
@@ -178,6 +178,7 @@ M1-08 y su perímetro) y `kml_con_errores.kml` (caso negativo: no se importa nad
 | Portal del cliente | `mi-compra-<código>`, `mi-compra-pagado`, `mi-compra-saldo`, `mi-plan-<código>`, `mi-reserva-<código>`, `mi-reserva-anticipo`, `mi-mapa` |
 | Usuarios | `nuevo-usuario`, `tabla-usuarios`, `fila-usuario-<correo>`, `usuario-activo-<correo>`, `modal-usuario`, `usuario-nombre-input`, `usuario-email`, `usuario-password`, `usuario-rol-select`, `usuario-cliente`, `usuario-error`, `usuario-guardar`, `usuario-cancelar` |
 | Reportes | `reporte-actualizar`, `reporte-vendido`, `reporte-cobrado`, `reporte-por-cobrar`, `reporte-vencido`, `tabla-reporte`, `reporte-proyecto-<id>` |
+| Configuración (solo admin) | `formulario-configuracion`, `configuracion-porcentaje-minimo-anticipo`, `configuracion-dias-reserva-sugeridos`, `configuracion-maximo-cuotas`, `configuracion-restablecer`, `configuracion-guardar` |
 | Paginación (debajo de proyectos, clientes, reservas, ventas y usuarios) | `paginacion`, `paginacion-total`, `paginacion-por-pagina`, `paginacion-anterior`, `paginacion-pagina`, `paginacion-siguiente` |
 
 ## 7. Trazabilidad con la consigna

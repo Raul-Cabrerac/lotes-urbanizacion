@@ -4,6 +4,7 @@
  * Los implementa infraestructura/bd/repositorios con SQL. En una prueba unitaria se reemplazan
  * por dobles de prueba (por ejemplo, un repositorio en memoria o un mock de vi.fn()).
  */
+import type { ValoresConfiguracion } from '../dominio/configuracion';
 import type { FechaISO } from '../dominio/fechas';
 import type { PoligonoGeoJSON } from '../dominio/geometria';
 import type { Pagina, Paginacion } from '../dominio/paginacion';
@@ -242,7 +243,15 @@ export interface RepositorioUsuarios {
   actualizar(id: number, cambios: { activo?: boolean }): Promise<Usuario>;
 }
 
+export interface RepositorioConfiguracion {
+  /** Los valores que el administrador cambió alguna vez; una clave que nunca se cambió no aparece. */
+  obtener(): Promise<ValoresConfiguracion>;
+  /** Guarda (inserta o reemplaza) los valores definidos, con quién y cuándo los cambió. */
+  guardar(valores: ValoresConfiguracion, usuarioId: number, fecha: Date): Promise<void>;
+}
+
 export interface Repositorios {
+  configuracion: RepositorioConfiguracion;
   proyectos: RepositorioProyectos;
   lotes: RepositorioLotes;
   clientes: RepositorioClientes;

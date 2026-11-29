@@ -46,27 +46,31 @@ export function validarFechaVencimiento(fecha: FechaISO | null | undefined, hoy:
 /** Porcentaje del precio del lote que se exige, como mínimo, de anticipo para reservarlo. */
 export const PORCENTAJE_MINIMO_ANTICIPO = 10;
 
-/** El anticipo mínimo para reservar un lote de ese precio: el 10 %. */
-export function anticipoMinimo(precioLote: number): number {
-  return redondear((precioLote * PORCENTAJE_MINIMO_ANTICIPO) / 100);
+/**
+ * El anticipo mínimo para reservar un lote de ese precio. El porcentaje lo fija el administrador
+ * (docs/DECISIONES.md §20); si no se indica, rige el 10 %.
+ */
+export function anticipoMinimo(precioLote: number, porcentaje = PORCENTAJE_MINIMO_ANTICIPO): number {
+  return redondear((precioLote * porcentaje) / 100);
 }
 
 /**
  * Reservar exige un anticipo: el cliente paga para apartar el lote (docs/DECISIONES.md §18).
- * Debe ser un monto válido, de al menos el 10 % del precio del lote y menor a ese precio.
+ * Debe ser un monto válido, de al menos `porcentaje` % del precio del lote (10 % si no se indica)
+ * y menor a ese precio.
  */
-export function validarAnticipo(anticipo: unknown, precioLote: number): void {
+export function validarAnticipo(anticipo: unknown, precioLote: number, porcentaje = PORCENTAJE_MINIMO_ANTICIPO): void {
   if (!esMontoValido(anticipo)) {
     throw new ErrorReglaNegocio(
       'ANTICIPO_INVALIDO',
       'El anticipo de la reserva debe ser mayor a 0 (mínimo Bs 0,01) y tener como máximo 2 decimales.',
     );
   }
-  const minimo = anticipoMinimo(precioLote);
+  const minimo = anticipoMinimo(precioLote, porcentaje);
   if (comparar(anticipo, minimo) < 0) {
     throw new ErrorReglaNegocio(
       'ANTICIPO_INSUFICIENTE',
-      `El anticipo (${enBolivianos(anticipo)}) debe ser al menos el ${PORCENTAJE_MINIMO_ANTICIPO} % del precio del lote ` +
+      `El anticipo (${enBolivianos(anticipo)}) debe ser al menos el ${porcentaje} % del precio del lote ` +
         `(${enBolivianos(minimo)}).`,
     );
   }

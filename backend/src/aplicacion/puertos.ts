@@ -8,6 +8,7 @@
  *
  * Los repositorios están en repositorios.ts y se reexportan aquí: todo se importa desde puertos.
  */
+import type { Configuracion } from '../dominio/configuracion';
 import type { FechaISO } from '../dominio/fechas';
 import type { Permiso } from '../dominio/permisos';
 import type { Rol } from '../dominio/tipos';
@@ -50,6 +51,11 @@ export interface PlacemarkKml {
 export interface LectorKml {
   /** Lanza KML_INVALIDO si el contenido no es un KML legible. */
   leer(contenido: string): PlacemarkKml[];
+}
+
+/** De dónde leen los servicios los valores clave del negocio que fija el administrador. */
+export interface FuenteConfiguracion {
+  obtener(): Promise<Configuracion>;
 }
 
 /** Usuario autenticado que realiza la operación. */

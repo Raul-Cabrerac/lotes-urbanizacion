@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { UsuarioActual } from '../../../src/aplicacion/puertos';
 import { MOTIVO_VENCIMIENTO_RESERVA } from '../../../src/aplicacion/servicios/expirarReserva';
 import { VentaServicio } from '../../../src/aplicacion/servicios/VentaServicio';
+import { CONFIGURACION_POR_DEFECTO } from '../../../src/dominio/configuracion';
 import { permisosDeRol } from '../../../src/dominio/permisos';
 import {
   AYER,
@@ -591,6 +592,33 @@ describe('VentaServicio', () => {
       // Assert
       await expect(anular()).rejects.toMatchObject({ codigo: 'VENTA_NO_VIGENTE' });
       expect(repos.lotes.cambiarEstadoSi).not.toHaveBeenCalled();
+    });
+  });
+
+  // docs/DECISIONES.md §20: el máximo de cuotas sale de la configuración del administrador.
+  describe('simular con la configuración del administrador', () => {
+    const configuracionCon12 = { obtener: vi.fn().mockResolvedValue({ ...CONFIGURACION_POR_DEFECTO, maximoCuotas: 12 }) };
+    const financiada = (numeroCuotas: number) => ({
+      precioPactado: 36000,
+      modalidad: 'FINANCIADO' as const,
+      cuotaInicial: 0,
+      numeroCuotas,
+    });
+
+    it('genera las 12 cuotas cuando se piden exactamente las 12 que fijó el administrador', async () => {
+      // Arrange
+      const servicio = new VentaServicio(unidadDeTrabajoFalsa({}), relojEnHoy(), configuracionCon12);
+      // Act
+      const cuotas = await servicio.simular(financiada(12));
+      // Assert
+      expect(cuotas).toHaveLength(12);
+    });
+
+    it('lanza NUMERO_CUOTAS_INVALIDO cuando se pide una cuota más de las 12 que fijó el administrador', async () => {
+      // Arrange
+      const servicio = new VentaServicio(unidadDeTrabajoFalsa({}), relojEnHoy(), configuracionCon12);
+      // Act + Assert
+      await expect(servicio.simular(financiada(13))).rejects.toMatchObject({ codigo: 'NUMERO_CUOTAS_INVALIDO' });
     });
   });
 });

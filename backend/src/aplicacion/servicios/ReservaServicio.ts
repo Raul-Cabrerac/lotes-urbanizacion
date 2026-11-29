@@ -11,7 +11,8 @@ import {
   validarReservaCancelable,
 } from '../../dominio/reserva';
 import type { MetodoPago } from '../../dominio/tipos';
-import type { FiltrosReservas, Reloj, ReservaVista, UnidadDeTrabajo, UsuarioActual } from '../puertos';
+import type { FiltrosReservas, FuenteConfiguracion, Reloj, ReservaVista, UnidadDeTrabajo, UsuarioActual } from '../puertos';
+import { CONFIGURACION_FIJA } from './ConfiguracionServicio';
 import { cerrarReservaYLiberarLote, vencerReserva, vencerReservaDelLote } from './expirarReserva';
 
 export interface EntradaReserva {
@@ -19,7 +20,7 @@ export interface EntradaReserva {
   clienteId: number;
   fechaVencimiento?: FechaISO | null;
   observacion?: string;
-  /** Lo que el cliente paga para apartar el lote: obligatorio, al menos el 10 % de su precio. */
+  /** Lo que el cliente paga para apartar el lote: obligatorio, al menos el % que fija el administrador. */
   anticipo: number;
   metodoAnticipo?: MetodoPago;
 }
@@ -29,6 +30,7 @@ export class ReservaServicio {
   constructor(
     private readonly uow: UnidadDeTrabajo,
     private readonly reloj: Reloj,
+    private readonly configuracion: FuenteConfiguracion = CONFIGURACION_FIJA,
   ) {}
 
   listar(filtros: FiltrosReservas = {}): Promise<ReservaVista[]> {
@@ -54,6 +56,7 @@ export class ReservaServicio {
    */
   async crear(entrada: EntradaReserva, usuario: UsuarioActual): Promise<ReservaVista> {
     validarFechaVencimiento(entrada.fechaVencimiento, this.reloj.hoy());
+    const { porcentajeMinimoAnticipo } = await this.configuracion.obtener();
     await vencerReservaDelLote(this.uow, this.reloj, entrada.loteId);
 
     const reservaId = await this.uow.transaccion(async (repos) => {
@@ -67,7 +70,7 @@ export class ReservaServicio {
       if (!proyecto) throw new ErrorNoEncontrado('Proyecto no encontrado.');
 
       validarLoteReservable(lote, proyecto.estado);
-      validarAnticipo(entrada.anticipo, lote.precio);
+      validarAnticipo(entrada.anticipo, lote.precio, porcentajeMinimoAnticipo);
 
       const reservado = await repos.lotes.cambiarEstadoSi(lote.id, OPERACIONES_LOTE.reservar);
       if (!reservado) {

@@ -73,6 +73,7 @@ export const CODIGOS_ERROR = {
   CLIENTE_NO_PERMITIDO: 'reglaNegocio',
   NO_PUEDE_DESACTIVARSE: 'reglaNegocio',
   DATO_FUERA_DE_RANGO: 'reglaNegocio',
+  CONFIGURACION_INVALIDA: 'reglaNegocio',
 } as const satisfies Record<string, TipoError>;
 
 export type CodigoError = keyof typeof CODIGOS_ERROR;
