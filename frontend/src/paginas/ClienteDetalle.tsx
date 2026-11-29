@@ -5,12 +5,14 @@ import { Icono } from '../componentes/Icono';
 import { TablaReservas, TablaVentas } from '../componentes/TablasOperaciones';
 import { saldoPendienteDelCliente } from '../dominio';
 import { bs, fecha } from '../utilidades/formato';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useDatos } from '../utilidades/useDatos';
 
 /** Un cliente con todas sus operaciones: reservas, ventas, pagos y saldo. */
 export function ClienteDetalle() {
   const id = Number(useParams().id);
-  const { datos: cliente, error } = useDatos(() => api.clientes.obtener(id), [id]);
+  const { datos: cliente, error, recargar } = useDatos(() => api.clientes.obtener(id), [id]);
+  useCambiosEnVivo(['clientes', 'reservas', 'ventas', 'pagos'], recargar);
 
   if (error) return <div className="pagina"><MensajeError mensaje={error} /></div>;
   if (!cliente) return <Cargando />;

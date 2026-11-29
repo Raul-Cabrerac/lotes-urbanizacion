@@ -9,12 +9,13 @@ import { useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { api, type FiltrosLotes } from '../../api/api';
 import type { LoteDetalle, Poligono } from '../../api/tipos';
-import { OPERACIONES_LOTE } from '../../dominio';
+import { OPERACIONES_LOTE, type RecursoEnVivo } from '../../dominio';
 import { useSesion } from '../../auth/Sesion';
 import { useAvisos } from '../../componentes/Avisos';
 import { Cargando, MensajeError } from '../../componentes/Basicos';
 import { LeyendaEstados } from '../../componentes/mapa/LeyendaEstados';
 import { MapaLotes, type ControlMapa } from '../../componentes/mapa/MapaLotes';
+import { useCambiosEnVivo } from '../../utilidades/useCambiosEnVivo';
 import { useDatos } from '../../utilidades/useDatos';
 import { useOperacion } from '../../utilidades/useOperacion';
 import { useValorDiferido } from '../../utilidades/useValorDiferido';
@@ -40,6 +41,8 @@ type Interaccion =
   | { tipo: 'dialogo-proyecto'; dialogo: DialogoProyecto };
 
 const NORMAL: Interaccion = { tipo: 'normal' };
+/** Lo que cambia el color de un lote o los contadores del proyecto. */
+const RECURSOS_DEL_MAPA: readonly RecursoEnVivo[] = ['proyectos', 'lotes', 'reservas', 'ventas'];
 const FILTROS_VACIOS: FiltrosLotes = { estado: '', etapa: '', manzano: '' };
 
 /** Cómo queda el lote después de cada cambio de estado manual, para el aviso. */
@@ -92,6 +95,9 @@ export function ProyectoMapa() {
 
   const refrescar = async () => { await Promise.all([proyecto.recargar(), lotes.recargar(), detalle.recargar()]); };
   const volverANormal = () => setInteraccion(NORMAL);
+  // Cambios de otros usuarios (docs/DECISIONES.md §22): el mapa, la lista y el panel del lote se
+  // actualizan solos. Mientras se dibuja, se edita una forma o hay un diálogo abierto, esperan.
+  useCambiosEnVivo(RECURSOS_DEL_MAPA, refrescar, interaccion.tipo !== 'normal');
 
   const seleccionar = (id: number | null) => {
     if (id === seleccionadoId) return;

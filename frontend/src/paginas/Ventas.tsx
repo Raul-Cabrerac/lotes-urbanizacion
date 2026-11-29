@@ -7,6 +7,7 @@ import { SelectCliente } from '../componentes/SelectorCliente';
 import { TablaVentas } from '../componentes/TablasOperaciones';
 import { ASPECTO_ESTADO } from '../utilidades/estados';
 import { useDatos } from '../utilidades/useDatos';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useListadoPaginado } from '../utilidades/useListadoPaginado';
 
 /** Consulta de ventas por cliente, proyecto y estado (consigna, sección 10). */
@@ -16,10 +17,11 @@ export function Ventas() {
   const [estado, setEstado] = useState<EstadoVenta | ''>('VIGENTE');
   const { datos: proyectos } = useDatos(() => api.proyectos.listar(), []);
   const { datos: clientes } = useDatos(() => api.clientes.listar(), []);
-  const { datos: pagina, error, cargando, cambiarPagina } = useListadoPaginado(
+  const { datos: pagina, error, cargando, recargar, cambiarPagina } = useListadoPaginado(
     (paginacion) => api.ventas.listarPagina({ proyectoId, clienteId, estado }, paginacion),
     [proyectoId, clienteId, estado],
   );
+  useCambiosEnVivo(['ventas', 'pagos'], recargar); // el saldo cambia con cada pago
   const ventas = pagina?.elementos;
 
   return (

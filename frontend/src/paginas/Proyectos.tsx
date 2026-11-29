@@ -8,6 +8,7 @@ import { Icono } from '../componentes/Icono';
 import { Paginacion } from '../componentes/Paginacion';
 import { ASPECTO_ESTADO, estiloEstado } from '../utilidades/estados';
 import { fecha } from '../utilidades/formato';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useListadoPaginado } from '../utilidades/useListadoPaginado';
 import { ModalProyecto } from './ModalProyecto';
 
@@ -15,12 +16,13 @@ import { ModalProyecto } from './ModalProyecto';
 export function Proyectos() {
   const { puede } = useSesion();
   const navegar = useNavigate();
-  const { datos: pagina, error, cargando, cambiarPagina } = useListadoPaginado(
+  const { datos: pagina, error, cargando, recargar, cambiarPagina } = useListadoPaginado(
     (paginacion) => api.proyectos.listarPagina(paginacion),
     [],
   );
   const proyectos = pagina?.elementos;
   const [creando, setCreando] = useState(false);
+  useCambiosEnVivo(['proyectos', 'lotes', 'reservas', 'ventas'], recargar, creando); // contadores por estado
 
   return (
     <div className="pagina">

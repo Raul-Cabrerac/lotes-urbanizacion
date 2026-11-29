@@ -5,6 +5,7 @@
  */
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import type { Servicios } from './contenedor';
+import { avisarCambios } from './http/middlewares/avisarCambios';
 import { manejadorErrores, responderError } from './http/middlewares/manejadorErrores';
 import { autenticar, usuarioDe } from './http/middlewares/seguridad';
 import {
@@ -54,9 +55,12 @@ export function crearApp(servicios: Servicios, opciones: OpcionesApp = {}): Expr
   api.use(async (_req: Request, _res: Response, next: NextFunction) => {
     // Las reservas vencidas se procesan antes de cada consulta: así el mapa y
     // los listados siempre muestran el estado real de los lotes.
-    await servicios.reservas.procesarVencidas();
+    const vencidas = await servicios.reservas.procesarVencidas();
+    if (vencidas > 0) servicios.tiempoReal.avisar('reservas'); // sus lotes volvieron a DISPONIBLE
     next();
   });
+  // Cada cambio que sale bien se avisa a los demás usuarios conectados (docs/DECISIONES.md §22).
+  api.use(avisarCambios(servicios.tiempoReal));
   api.get('/auth/yo', (req, res) => {
     res.json(usuarioDe(req));
   });

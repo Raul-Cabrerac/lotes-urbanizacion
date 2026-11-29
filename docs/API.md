@@ -79,6 +79,24 @@ Base: `http://localhost:3000/api`. El frontend la llama a través del proxy de V
 
 \* El cliente solo recibe sus propias ventas; si pide la de otro cliente recibe **403**.
 
+### Cambios en vivo (WebSocket)
+
+`ws://localhost:3000/api/tiempo-real` (en desarrollo, `ws://localhost:5173/api/tiempo-real` a
+través del proxy de Vite). Detalle en docs/DECISIONES.md §22.
+
+1. El navegador abre la conexión y su primer mensaje es el token de la sesión:
+   `{ "tipo": "autenticar", "token": "<token>" }`. El navegador no puede mandar el encabezado
+   `Authorization` en un WebSocket, y el token en la URL quedaría en los registros.
+2. Con un token válido el servidor responde `{ "tipo": "listo" }`. Con uno inválido, o si no llega
+   en 10 segundos, cierra la conexión con el código **4401** y el navegador no reintenta.
+3. Desde entonces, cada vez que una petición `POST`, `PUT`, `PATCH` o `DELETE` sale bien (2xx), el
+   servidor envía a todos los conectados `{ "tipo": "cambio", "recurso": "reservas" }`. El
+   recurso es el primer tramo de la ruta: `proyectos`, `lotes`, `clientes`, `reservas`, `ventas`,
+   `pagos`, `usuarios` o `configuracion`. No se avisan las vistas previas
+   (`/ventas/simular-plan`, `/lotes/analizar-geometria`) ni el inicio de sesión. Cuando vencen
+   reservas, se avisa `reservas`.
+4. El aviso no trae datos: cada pantalla los vuelve a pedir por la API, con sus permisos.
+
 ## 3. Códigos HTTP
 
 | HTTP | Clase de error (`dominio/errores.ts`) | Cuándo |

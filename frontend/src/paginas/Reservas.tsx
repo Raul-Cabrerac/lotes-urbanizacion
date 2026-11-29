@@ -9,6 +9,7 @@ import { Cargando, ContenedorTabla, Encabezado, MensajeError } from '../componen
 import { Paginacion } from '../componentes/Paginacion';
 import { TablaReservas } from '../componentes/TablasOperaciones';
 import { ASPECTO_ESTADO } from '../utilidades/estados';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useListadoPaginado } from '../utilidades/useListadoPaginado';
 import { ModalCancelarReserva } from './ModalCancelarReserva';
 
@@ -30,6 +31,7 @@ export function Reservas() {
   );
   const reservas = pagina?.elementos;
   const [cancelando, setCancelando] = useState<Reserva | null>(null);
+  useCambiosEnVivo(['reservas', 'ventas'], recargar, cancelando !== null); // vender convierte la reserva
 
   return (
     <div className="pagina">

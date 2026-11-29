@@ -13,6 +13,7 @@ import { ModalConfirmar } from '../componentes/ModalConfirmar';
 import { Tabla } from '../componentes/Tabla';
 import { ETIQUETA_MODALIDAD } from '../utilidades/estados';
 import { bs, fecha, fechaHora, m2, plural } from '../utilidades/formato';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useDatos } from '../utilidades/useDatos';
 import { ModalPago } from './ModalPago';
 
@@ -25,6 +26,7 @@ export function VentaDetalle() {
   const [pagando, setPagando] = useState<Cuota | null>(null);
   const [anulandoPago, setAnulandoPago] = useState<Pago | null>(null);
   const [anulandoVenta, setAnulandoVenta] = useState(false);
+  useCambiosEnVivo(['ventas', 'pagos'], recargar, pagando !== null || anulandoPago !== null || anulandoVenta);
 
   if (estadoError === 403) return <AccesoDenegado />; // p. ej. un cliente que abre la venta de otro
   if (error) return <div className="pagina"><MensajeError mensaje={error} /></div>;

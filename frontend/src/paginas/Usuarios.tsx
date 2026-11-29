@@ -13,6 +13,7 @@ import { NOMBRE_ROL } from '../utilidades/estados';
 import { fecha } from '../utilidades/formato';
 import { useDatos } from '../utilidades/useDatos';
 import { useEnvio } from '../utilidades/useEnvio';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useListadoPaginado } from '../utilidades/useListadoPaginado';
 import { useOperacion } from '../utilidades/useOperacion';
 
@@ -26,6 +27,7 @@ export function Usuarios() {
   );
   const usuarios = pagina?.elementos;
   const [creando, setCreando] = useState(false);
+  useCambiosEnVivo(['usuarios'], recargar, creando);
   const ejecutar = useOperacion(recargar);
 
   const cambiarActivo = (id: number, activo: boolean) =>

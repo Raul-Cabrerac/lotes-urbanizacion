@@ -9,6 +9,7 @@ import { Icono } from '../componentes/Icono';
 import { ModalCliente } from '../componentes/ModalCliente';
 import { Paginacion } from '../componentes/Paginacion';
 import { Tabla } from '../componentes/Tabla';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useListadoPaginado } from '../utilidades/useListadoPaginado';
 import { useValorDiferido } from '../utilidades/useValorDiferido';
 
@@ -25,6 +26,7 @@ export function Clientes() {
   );
   const clientes = pagina?.elementos;
   const [editando, setEditando] = useState<Cliente | 'nuevo' | null>(null);
+  useCambiosEnVivo(['clientes'], recargar, editando !== null);
 
   return (
     <div className="pagina">

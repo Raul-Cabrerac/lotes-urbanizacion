@@ -17,6 +17,7 @@ import { PortalServicio } from './aplicacion/servicios/PortalServicio';
 import { ProyectoServicio } from './aplicacion/servicios/ProyectoServicio';
 import { ReporteServicio } from './aplicacion/servicios/ReporteServicio';
 import { ReservaServicio } from './aplicacion/servicios/ReservaServicio';
+import { TiempoRealServicio } from './aplicacion/servicios/TiempoRealServicio';
 import { UsuarioServicio } from './aplicacion/servicios/UsuarioServicio';
 import { VentaServicio } from './aplicacion/servicios/VentaServicio';
 import type { BaseDeDatos } from './infraestructura/bd/baseDeDatos';
@@ -49,9 +50,11 @@ export function crearContenedor({
   const proyectos = new ProyectoServicio(uow);
   const ventas = new VentaServicio(uow, reloj, configuracion);
   const clientes = new ClienteServicio(uow, ventas);
+  const auth = new AuthServicio(uow, hasher, tokens);
 
   return {
-    auth: new AuthServicio(uow, hasher, tokens),
+    auth,
+    tiempoReal: new TiempoRealServicio(auth),
     configuracion,
     proyectos,
     lotes: new LoteServicio(uow, proyectos, reloj),

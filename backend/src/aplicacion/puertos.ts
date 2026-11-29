@@ -58,6 +58,12 @@ export interface FuenteConfiguracion {
   obtener(): Promise<Configuracion>;
 }
 
+/** Un navegador conectado por WebSocket para recibir los cambios en vivo (docs/DECISIONES.md §22). */
+export interface ConexionEnVivo {
+  enviar(texto: string): void;
+  cerrar(codigo: number, motivo: string): void;
+}
+
 /** Usuario autenticado que realiza la operación. */
 export interface UsuarioActual {
   id: number;

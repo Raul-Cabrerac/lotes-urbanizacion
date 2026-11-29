@@ -8,6 +8,7 @@ import { crearContenedor } from './contenedor';
 import { cargarDatosDemo, reiniciarDatosDemo } from './datosDemo';
 import { abrirBaseDeDatos, baseSinDatos, esEnMemoria } from './infraestructura/bd/baseDeDatos';
 import { RelojSistema } from './infraestructura/reloj';
+import { abrirTiempoReal } from './infraestructura/tiempoReal/ServidorTiempoReal';
 
 async function iniciar() {
   const enMemoria = esEnMemoria(config.bdUrl);
@@ -30,11 +31,14 @@ async function iniciar() {
     const base = enMemoria ? 'PostgreSQL en memoria' : 'PostgreSQL (Neon)';
     console.info(`API lista en http://localhost:${config.puerto}/api  ·  base: ${base}  ·  modo: ${config.entorno}`);
   });
+  // Cambios en vivo por WebSocket, en el mismo puerto que la API (docs/DECISIONES.md §22).
+  const cerrarTiempoReal = abrirTiempoReal(servidor, servicios.tiempoReal);
 
   let cerrando = false;
   const cerrar = async () => {
     if (cerrando) return;
     cerrando = true;
+    cerrarTiempoReal();
     servidor.close();
     await bd.cerrar();
     process.exit(0);

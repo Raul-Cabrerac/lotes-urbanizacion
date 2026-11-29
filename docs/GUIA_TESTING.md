@@ -155,7 +155,7 @@ M1-08 y su perímetro) y `kml_con_errores.kml` (caso negativo: no se importa nad
 | Pantalla | `data-testid` |
 |---|---|
 | Inicio de sesión | `formulario-login`, `login-email`, `login-password`, `login-ingresar`, `login-error`, `login-demo-<correo>` |
-| Barra y avisos | `menu`, `menu-proyectos`, `menu-clientes`, `menu-reservas`, `menu-ventas`, `menu-reportes`, `menu-usuarios`, `menu-configuracion`, `menu-mi-portal`, `usuario-nombre`, `usuario-rol`, `boton-salir`, `aviso-exito`, `aviso-error` |
+| Barra y avisos | `menu`, `menu-proyectos`, `menu-clientes`, `menu-reservas`, `menu-ventas`, `menu-reportes`, `menu-usuarios`, `menu-configuracion`, `menu-mi-portal`, `en-vivo` con `data-estado` (`conectado`, `conectando` o `desconectado`), `usuario-nombre`, `usuario-rol`, `boton-salir`, `aviso-exito`, `aviso-error` |
 | Errores | `acceso-denegado`, `acceso-denegado-volver`, `no-encontrado`, `no-encontrado-volver` |
 | Proyectos | `nuevo-proyecto`, `proyecto-<id>` |
 | Formulario de proyecto | `modal-proyecto`, `proyecto-nombre`, `proyecto-ubicacion`, `proyecto-descripcion`, `proyecto-guardar`, `proyecto-cancelar` |

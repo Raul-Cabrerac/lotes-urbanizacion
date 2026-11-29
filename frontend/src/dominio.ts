@@ -50,3 +50,8 @@ export {
   type Pagina,
   type Paginacion,
 } from '../../backend/src/dominio/paginacion';
+export {
+  CIERRE_SIN_AUTENTICAR,
+  type MensajeEnVivo,
+  type RecursoEnVivo,
+} from '../../backend/src/dominio/tiempoReal';

@@ -3,8 +3,9 @@ import react from '@vitejs/plugin-react';
 
 // El frontend llama a "/api/..." y Vite reenvía esas peticiones al backend, en el mismo puerto que
 // lee backend/src/config.ts (PUERTO, 3000 por defecto; del entorno o del .env.local de la raíz).
+// `ws: true` reenvía también el WebSocket de los cambios en vivo (/api/tiempo-real).
 const puertoApi = process.env.PUERTO?.trim() || loadEnv('', '..', '').PUERTO?.trim() || '3000';
-const proxy = { '/api': `http://localhost:${puertoApi}` };
+const proxy = { '/api': { target: `http://localhost:${puertoApi}`, ws: true } };
 
 export default defineConfig({
   plugins: [react()],

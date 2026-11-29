@@ -420,3 +420,50 @@ convenciones del equipo (archivos cortos, sin `any` ni `!`, un repositorio por a
   la lista completa igual, así que serían dos peticiones para los mismos datos.
 - **Por qué:** el mapa ya tiene los lotes en memoria y recortarlos es instantáneo; los clientes, en
   cambio, crecen sin límite y no hace falta bajarlos todos para elegir uno.
+
+## 22. Actualización en vivo con WebSocket
+
+- **Contexto:** el docente pidió (2026-11-25) que lo que hace un asesor (reservar, vender, cancelar)
+  se vea en la pantalla de los demás sin recargar. Hasta entonces cada usuario veía el estado de
+  cuando abrió la página, o pulsaba «Actualizar». La consigna (§7) pide que dos usuarios no
+  reserven el mismo lote; eso ya lo garantiza el servidor (409) y no cambia.
+- **Elegido:**
+  - Un WebSocket en el mismo puerto de la API, en `/api/tiempo-real`, con la librería `ws` (única
+    dependencia nueva, en el backend). El proxy de Vite lo reenvía (`ws: true`).
+  - El servidor **avisa qué recurso cambió, no los datos**: `{ tipo: 'cambio', recurso: 'reservas' }`.
+    Cada pantalla que lo escucha vuelve a pedir lo que muestra, por la API y con sus permisos: un
+    cliente nunca recibe datos de otro por el WebSocket.
+  - El aviso sale de un middleware (`http/middlewares/avisarCambios.ts`): cuando una petición que
+    cambia datos termina bien, avisa el recurso de su ruta (`recursoCambiado` en
+    `dominio/tiempoReal.ts`). Se avisa al terminar la respuesta, con la transacción ya confirmada.
+    Las reservas que vencen también se avisan. Así ningún servicio cambió.
+  - Autenticación: el primer mensaje del navegador es el token, que se valida igual que en cada
+    petición (`AuthServicio.usuarioDesdeToken`). Sin token válido no se recibe nada y la conexión
+    se cierra con 4401 (`TiempoRealServicio`).
+  - En el navegador hay una sola conexión por pestaña, abierta mientras hay sesión
+    (`frontend/src/api/tiempoReal.ts`). Si se corta, reintenta con esperas crecientes (1 s a
+    30 s); al volver avisa «todo», porque pudo perderse algún cambio. La barra muestra «En vivo»
+    (`en-vivo`).
+  - Cada pantalla elige qué recursos la afectan (`useCambiosEnVivo`): el mapa, proyectos,
+    reservas, ventas y su detalle, clientes, usuarios, reportes y el portal del cliente.
+  - **Con un diálogo abierto la pantalla espera.** Mientras se reserva, se vende, se paga, se
+    dibuja o se edita una forma, la pantalla no cambia debajo del usuario: el diálogo sigue con lo
+    que vio y, si otro tomó el lote, la API responde 409 como antes. Al cerrar el diálogo se aplica
+    el cambio pendiente.
+- **Pruebas:** unitarias de `dominio/tiempoReal.ts` y de `TiempoRealServicio`; E2E 11 (el mapa y
+  la lista de reservas se actualizan solos, y con el formulario abierto se espera). El E2E 03
+  ahora abre los dos formularios de reserva antes de que el primero confirme: con la
+  actualización en vivo, el segundo asesor ya no ve C-02 disponible si solo tiene el panel
+  abierto, que es justamente lo que se buscaba.
+- **Fuera del alcance:** con varias instancias del backend, cada una avisaría solo a sus
+  conectados (haría falta un canal común, como Redis). Hoy corre una sola.
+- **Alternativas:**
+  - Consultar cada pocos segundos (polling): simple, pero llega tarde y multiplica las peticiones
+    aunque nada cambie.
+  - Server-Sent Events: no necesita librería, pero el navegador no puede mandar el token en un
+    encabezado y habría que ponerlo en la URL.
+  - Enviar los datos completos en el aviso: ahorraba una petición, pero obligaba a repetir en el
+    WebSocket los permisos de cada rol.
+- **Por qué:** el WebSocket avisa al instante y solo cuando algo cambió; avisar el recurso y no los
+  datos mantiene una sola puerta de entrada a los datos, la API, con sus permisos y sus pruebas.
+
