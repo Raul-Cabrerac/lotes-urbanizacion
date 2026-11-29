@@ -5,8 +5,13 @@ import { admite, ESTADOS_LOTE, OPERACIONES_PROYECTO, tienePrecio, type EstadoLot
 import { useSesion } from '../../auth/Sesion';
 import { CampoBusqueda, Cargando, Insignia } from '../../componentes/Basicos';
 import { Icono } from '../../componentes/Icono';
+import { Paginacion } from '../../componentes/Paginacion';
 import { ASPECTO_ESTADO, estiloEstado } from '../../utilidades/estados';
 import { bs, m2 } from '../../utilidades/formato';
+import { usePaginaEnMemoria } from '../../utilidades/usePaginaEnMemoria';
+
+/** Lotes por página en la lista lateral (docs/DECISIONES.md §21). */
+const LOTES_POR_PAGINA = 50;
 
 interface Props {
   proyecto: ProyectoDetalle;
@@ -26,6 +31,11 @@ export function PanelProyecto(props: Props) {
   const { proyecto, lotes, filtros, onFiltros, seleccionadoId } = props;
   const { puede } = useSesion();
   const { resumen } = proyecto;
+  const { pagina, cambiarPagina } = usePaginaEnMemoria(lotes, {
+    porPagina: LOTES_POR_PAGINA,
+    filtros: [filtros, props.busqueda],
+    seleccionadoId,
+  });
 
   return (
     <aside className="panel-lateral">
@@ -127,7 +137,7 @@ export function PanelProyecto(props: Props) {
       <div className="lista-lotes" data-testid="lista-lotes">
         {!lotes && <Cargando />}
         {lotes?.length === 0 && <div className="vacio pequeno">Ningún lote coincide con los filtros.</div>}
-        {lotes?.map((l) => (
+        {pagina?.elementos.map((l) => (
           <button
             key={l.id}
             type="button"
@@ -147,6 +157,7 @@ export function PanelProyecto(props: Props) {
           </button>
         ))}
       </div>
+      {pagina && <Paginacion pagina={pagina} onCambiar={cambiarPagina} />}
 
       <ResumenManzanos resumen={resumen} />
     </aside>

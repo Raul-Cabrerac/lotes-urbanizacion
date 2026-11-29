@@ -45,3 +45,20 @@ export function armarPagina<T>(elementos: T[], total: number, paginacion: Pagina
     totalPaginas: calcularTotalPaginas(total, paginacion.porPagina),
   };
 }
+
+/**
+ * Recorta una página de una lista que ya llegó completa: la lista de lotes del mapa, que no se
+ * pagina en la API porque el mapa necesita todos los lotes (docs/DECISIONES.md §19 y §21). Si la
+ * página pedida ya no existe, porque la lista se achicó, devuelve la última.
+ */
+export function paginarEnMemoria<T>(todos: readonly T[], paginacion: Paginacion): Pagina<T> {
+  const ultima = calcularTotalPaginas(todos.length, paginacion.porPagina);
+  const vigente = { ...paginacion, pagina: Math.min(Math.max(1, paginacion.pagina), ultima) };
+  const desde = calcularDesplazamiento(vigente);
+  return armarPagina(todos.slice(desde, desde + vigente.porPagina), todos.length, vigente);
+}
+
+/** Página en la que queda el elemento de la posición `indice` (la primera posición es 0). */
+export function paginaDelIndice(indice: number, porPagina: number): number {
+  return Math.floor(indice / porPagina) + 1;
+}

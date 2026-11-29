@@ -2090,3 +2090,21 @@ progress.barra-progreso::-moz-progress-bar {
     forced-color-adjust: none;
   }
 }
+
+/* En la columna del mapa (20rem) la paginación de la lista de lotes va en tres líneas: el resumen,
+   «Por página» y Anterior / Página / Siguiente. */
+.panel-lateral .paginacion {
+  margin-block-start: 0;
+  gap: 0.5rem;
+}
+.panel-lateral .paginacion-controles {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  inline-size: 100%;
+}
+.panel-lateral .paginacion-por-pagina {
+  flex-basis: 100%;
+}
+.panel-lateral .paginacion-numero {
+  white-space: nowrap;
+}

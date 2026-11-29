@@ -166,9 +166,9 @@ M1-08 y su perímetro) y `kml_con_errores.kml` (caso negativo: no se importa nad
 | Acciones del lote | `accion-reservar`, `accion-vender`, `accion-cancelar-reserva`, `accion-editar-lote`, `accion-editar-forma`, `accion-bloquear`, `accion-desbloquear`, `accion-eliminar` |
 | Datos del lote | `modal-lote`, `lote-calculado`, `lote-codigo`, `lote-precio`, `lote-manzano`, `lote-etapa`, `lote-superficie`, `lote-dimensiones`, `lote-error`, `lote-guardar`, `lote-cancelar` |
 | Importar KML | `importar-kml`, `modal-kml`, `kml-archivo`, `kml-nombre`, `kml-usar-ejemplo`, `kml-precio`, `kml-manzano`, `kml-etapa`, `kml-error`, `kml-importar`, `kml-cancelar` |
-| Reserva | `modal-reserva`, `reserva-cliente` (y `reserva-cliente-buscar`, `reserva-cliente-nuevo`), `reserva-anticipo`, `reserva-metodo`, `reserva-vencimiento`, `reserva-observacion`, `reserva-error`, `reserva-confirmar`, `reserva-cancelar` |
+| Reserva | `modal-reserva`, `reserva-cliente` (y `reserva-cliente-buscar`, `reserva-cliente-nuevo`, `reserva-cliente-total`), `reserva-anticipo`, `reserva-metodo`, `reserva-vencimiento`, `reserva-observacion`, `reserva-error`, `reserva-confirmar`, `reserva-cancelar` |
 | Cliente (formulario) | `modal-cliente`, `cliente-nombre`, `cliente-documento`, `cliente-telefono`, `cliente-email`, `cliente-direccion`, `cliente-guardar`, `cliente-cancelar` |
-| Venta | `modal-venta`, `venta-cliente-reserva`, `venta-anticipo`, `venta-cliente` (y `-buscar`, `-nuevo`), `venta-precio`, `venta-contado`, `venta-financiado`, `venta-cuota-inicial`, `venta-numero-cuotas`, `venta-primera-cuota`, `venta-metodo`, `venta-vista-plan`, `venta-error-plan`, `venta-error`, `venta-confirmar`, `venta-cancelar` |
+| Venta | `modal-venta`, `venta-cliente-reserva`, `venta-anticipo`, `venta-cliente` (y `-buscar`, `-nuevo`, `-total`), `venta-precio`, `venta-contado`, `venta-financiado`, `venta-cuota-inicial`, `venta-numero-cuotas`, `venta-primera-cuota`, `venta-metodo`, `venta-vista-plan`, `venta-error-plan`, `venta-error`, `venta-confirmar`, `venta-cancelar` |
 | Confirmaciones | `modal-cancelar-reserva`, `modal-eliminar-lote`, `modal-publicar`, `modal-confirmar` (cancelar desde `/reservas` y confirmaciones sin nombre propio), `confirmar-motivo`, `confirmar-aceptar`, `confirmar-cancelar`, `modal-cerrar`, `mensaje-error` (error de un formulario sin nombre propio) |
 | Plan de pagos | `volver-ventas`, `venta-estado`, `anular-venta`, `venta-anulada`, `resumen-saldo`, `venta-precio-pactado`, `venta-total-pagado`, `venta-saldo`, `venta-vencidas`, `venta-proxima`, `venta-mapa`, `tabla-cuotas`, `cuota-<n>` con `data-estado`, `cuota-<n>-estado`, `pagar-cuota-<n>`, `tabla-pagos`, `pago-<id>`, `anular-pago-<id>` |
 | Registrar pago | `modal-pago`, `pago-monto`, `pago-metodo`, `pago-referencia`, `pago-error`, `pago-confirmar`, `pago-cancelar` |
@@ -179,7 +179,7 @@ M1-08 y su perímetro) y `kml_con_errores.kml` (caso negativo: no se importa nad
 | Usuarios | `nuevo-usuario`, `tabla-usuarios`, `fila-usuario-<correo>`, `usuario-activo-<correo>`, `modal-usuario`, `usuario-nombre-input`, `usuario-email`, `usuario-password`, `usuario-rol-select`, `usuario-cliente`, `usuario-error`, `usuario-guardar`, `usuario-cancelar` |
 | Reportes | `reporte-actualizar`, `reporte-vendido`, `reporte-cobrado`, `reporte-por-cobrar`, `reporte-vencido`, `tabla-reporte`, `reporte-proyecto-<id>` |
 | Configuración (solo admin) | `formulario-configuracion`, `configuracion-porcentaje-minimo-anticipo`, `configuracion-dias-reserva-sugeridos`, `configuracion-maximo-cuotas`, `configuracion-restablecer`, `configuracion-guardar` |
-| Paginación (debajo de proyectos, clientes, reservas, ventas y usuarios) | `paginacion`, `paginacion-total`, `paginacion-por-pagina`, `paginacion-anterior`, `paginacion-pagina`, `paginacion-siguiente` |
+| Paginación (debajo de proyectos, clientes, reservas, ventas, usuarios y de la lista de lotes del mapa) | `paginacion`, `paginacion-total`, `paginacion-por-pagina`, `paginacion-anterior`, `paginacion-pagina`, `paginacion-siguiente` |
 
 ## 7. Trazabilidad con la consigna
 

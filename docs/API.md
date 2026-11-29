@@ -24,11 +24,13 @@ Base: `http://localhost:3000/api`. El frontend la llama a través del proxy de V
   { "elementos": [], "pagina": 2, "porPagina": 10, "total": 23, "totalPaginas": 3 }
   ```
 
-  - Sin ninguno de los dos, la respuesta es la lista completa, como antes: la usan los selectores
-    de cliente y de proyecto.
+  - Sin ninguno de los dos, la respuesta es la lista completa, como antes: la usan el selector de
+    proyecto y los filtros por cliente. El selector de cliente de reserva y venta pide la primera
+    página de 20 con `q` (docs/DECISIONES.md §21).
   - Una página después de la última devuelve `elementos` vacío y el `total` real.
   - Un valor que no es un entero, o que queda fuera de rango, da **400** `VALIDACION`.
-  - Los lotes de un proyecto (`/proyectos/:id/lotes`) no se paginan: el mapa necesita todos.
+  - Los lotes de un proyecto (`/proyectos/:id/lotes`) no se paginan: el mapa necesita todos. Su
+    lista lateral se pagina en el navegador.
 
 ## 2. Rutas
 

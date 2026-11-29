@@ -43,7 +43,7 @@ export function Paginacion({
         >
           Anterior
         </button>
-        <span className="pequeno" data-testid="paginacion-pagina">
+        <span className="pequeno paginacion-numero" data-testid="paginacion-pagina">
           Página {numero} de {totalPaginas}
         </span>
         <button

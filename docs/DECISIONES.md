@@ -357,8 +357,8 @@ convenciones del equipo (archivos cortos, sin `any` ni `!`, un repositorio por a
     pruebas que ya existían.
   - En pantalla, debajo de cada tabla: «Mostrando 1–10 de 23», «Por página» y Anterior /
     Siguiente. Al cambiar un filtro se vuelve a la página 1.
-- **Fuera del alcance:** el mapa y su lista lateral de lotes no se paginan: el mapa necesita todos
-  los lotes del proyecto para dibujarlos.
+- **Fuera del alcance:** el mapa no se pagina: necesita todos los lotes del proyecto para
+  dibujarlos. Su lista lateral se pagina en el navegador (§21).
 - **Alternativas:**
   - Paginar en memoria, recortando la lista ya traída. Es más simple, pero igual lee la tabla
     entera en cada consulta.
@@ -397,3 +397,26 @@ convenciones del equipo (archivos cortos, sin `any` ni `!`, un repositorio por a
   administrador) o una tabla genérica clave-valor sin rangos (se podría guardar cualquier cosa).
 - **Por qué:** el administrador decide la política comercial sin tocar el código, y la validación
   sigue en el dominio, donde se prueba con unitarias.
+
+## 21. Lista de lotes paginada y búsqueda de clientes en la API
+
+- **Contexto:** hoy un proyecto tiene pocos lotes, pero puede llegar a tener cientos (2026-11-28).
+  Con §19 quedaban dos lugares que traían todo: la lista lateral de lotes del mapa y el selector
+  de cliente de los formularios de reserva y venta, que bajaba todos los clientes y filtraba en el
+  navegador.
+- **Elegido:**
+  - **Lista de lotes:** el mapa sigue recibiendo todos los lotes (los dibuja todos), y la lista
+    lateral muestra 50 por página con los mismos controles de §19. La página se recorta en el
+    navegador con `paginarEnMemoria` (`dominio/paginacion.ts`): no hace falta otra petición,
+    porque los lotes ya llegaron para el mapa. Al cambiar un filtro se vuelve a la página 1, y al
+    elegir en el mapa un lote de otra página la lista salta a esa página (`paginaDelIndice`).
+  - **Selector de cliente:** la búsqueda la hace la API (`GET /clientes?q=&pagina=1&porPagina=20`)
+    mientras se escribe. La lista ofrece hasta 20 coincidencias y avisa cuántas hay en total
+    (`<testid>-total`) para que se afine la búsqueda. El cliente elegido, o el recién registrado,
+    sigue en la lista aunque una búsqueda posterior no lo traiga.
+- **Fuera del alcance:** los filtros por cliente de Ventas y de Usuarios siguen con la lista
+  completa: son filtros de consulta del administrador y del asesor, no formularios de cada venta.
+- **Alternativas:** paginar los lotes en la API, como los demás listados. El mapa tendría que pedir
+  la lista completa igual, así que serían dos peticiones para los mismos datos.
+- **Por qué:** el mapa ya tiene los lotes en memoria y recortarlos es instantáneo; los clientes, en
+  cambio, crecen sin límite y no hace falta bajarlos todos para elegir uno.

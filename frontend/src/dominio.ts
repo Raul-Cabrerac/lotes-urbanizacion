@@ -44,6 +44,8 @@ export {
 } from '../../backend/src/dominio/configuracion';
 export {
   calcularDesplazamiento,
+  paginaDelIndice,
+  paginarEnMemoria,
   POR_PAGINA_POR_DEFECTO,
   type Pagina,
   type Paginacion,
