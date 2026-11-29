@@ -53,6 +53,11 @@ export function rutasProyectos(s: Servicios): Router {
   r.post('/:id/lotes/importar-kml', autorizar('lotes:gestionar'), async (req, res) => {
     res.status(201).json(await s.importacionKml.importar(leerId(req.params.id), parsear(esquemas.importarKml, req.body)));
   });
+  // El inverso de importar: un archivo para Google Earth (docs/DECISIONES.md §23).
+  r.get('/:id/lotes/exportar-kml', autorizar('lotes:ver'), async (req, res) => {
+    const { nombreArchivo, contenido } = await s.exportacionKml.exportar(leerId(req.params.id), usuarioDe(req));
+    res.attachment(nombreArchivo).type('application/vnd.google-earth.kml+xml').send(contenido);
+  });
   return r;
 }
 

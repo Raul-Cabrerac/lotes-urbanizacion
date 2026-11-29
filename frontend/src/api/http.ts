@@ -29,7 +29,8 @@ export function configurarHttp(nueva: ConfiguracionHttp): void {
   configuracion = nueva;
 }
 
-export async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise<T> {
+/** Hace la petición con el token y convierte una respuesta de error en ApiError. */
+async function solicitar(metodo: string, ruta: string, cuerpo?: unknown): Promise<Response> {
   const token = configuracion.obtenerToken();
   let respuesta: Response;
   try {
@@ -45,9 +46,8 @@ export async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): 
     throw new ApiError(0, 'SIN_CONEXION', 'No se pudo conectar con la API. ¿Está corriendo el backend?');
   }
 
-  if (respuesta.status === 204) return undefined as T;
-  const datos = await respuesta.json().catch(() => null);
   if (!respuesta.ok) {
+    const datos = await respuesta.json().catch(() => null);
     const error = datos?.error;
     // Un 401 sin token (p. ej. una contraseña incorrecta en el login) no cierra ninguna sesión.
     if (respuesta.status === 401 && token) configuracion.alNoAutenticado();
@@ -58,7 +58,21 @@ export async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): 
       error?.detalles,
     );
   }
-  return datos as T;
+  return respuesta;
+}
+
+export async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise<T> {
+  const respuesta = await solicitar(metodo, ruta, cuerpo);
+  if (respuesta.status === 204) return undefined as T;
+  return (await respuesta.json().catch(() => null)) as T;
+}
+
+/** Pide un archivo (p. ej. el KML de un proyecto), con el nombre que propone la API. */
+export async function descargar(ruta: string): Promise<{ nombre: string; contenido: Blob }> {
+  const respuesta = await solicitar('GET', ruta);
+  const disposicion = respuesta.headers.get('Content-Disposition') ?? '';
+  const nombre = /filename="?([^";]+)"?/i.exec(disposicion)?.[1] ?? 'archivo';
+  return { nombre, contenido: await respuesta.blob() };
 }
 
 /** Arma "?a=1&b=2" ignorando los valores vacíos. */

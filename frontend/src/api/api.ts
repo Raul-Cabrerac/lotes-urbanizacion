@@ -1,5 +1,5 @@
 /** Funciones para cada endpoint de la API REST. */
-import { consulta, pedir } from './http';
+import { consulta, descargar, pedir } from './http';
 import type {
   Configuracion,
   EstadoLote,
@@ -95,6 +95,7 @@ export const api = {
     crearLote: (id: number, datos: DatosLote) => pedir<Lote>('POST', `/proyectos/${id}/lotes`, datos),
     importarKml: (id: number, datos: { kml: string; precioPorDefecto?: number; manzanoPorDefecto?: string; etapaPorDefecto?: string }) =>
       pedir<ResultadoImportacion>('POST', `/proyectos/${id}/lotes/importar-kml`, datos),
+    exportarKml: (id: number) => descargar(`/proyectos/${id}/lotes/exportar-kml`),
   },
 
   lotes: {

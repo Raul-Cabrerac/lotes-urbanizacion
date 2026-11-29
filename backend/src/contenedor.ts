@@ -10,6 +10,7 @@ import type { Reloj } from './aplicacion/puertos';
 import { AuthServicio } from './aplicacion/servicios/AuthServicio';
 import { ClienteServicio } from './aplicacion/servicios/ClienteServicio';
 import { ConfiguracionServicio } from './aplicacion/servicios/ConfiguracionServicio';
+import { ExportacionKmlServicio } from './aplicacion/servicios/ExportacionKmlServicio';
 import { ImportacionKmlServicio } from './aplicacion/servicios/ImportacionKmlServicio';
 import { LoteServicio } from './aplicacion/servicios/LoteServicio';
 import { PagoServicio } from './aplicacion/servicios/PagoServicio';
@@ -22,6 +23,7 @@ import { UsuarioServicio } from './aplicacion/servicios/UsuarioServicio';
 import { VentaServicio } from './aplicacion/servicios/VentaServicio';
 import type { BaseDeDatos } from './infraestructura/bd/baseDeDatos';
 import { UnidadDeTrabajoSql } from './infraestructura/bd/UnidadDeTrabajoSql';
+import { EscritorKmlXml } from './infraestructura/kml/EscritorKmlXml';
 import { LectorKmlXml } from './infraestructura/kml/LectorKmlXml';
 import { RelojSistema } from './infraestructura/reloj';
 import { HasherBcrypt, ServicioTokensJwt } from './infraestructura/seguridad';
@@ -59,6 +61,7 @@ export function crearContenedor({
     proyectos,
     lotes: new LoteServicio(uow, proyectos, reloj),
     importacionKml: new ImportacionKmlServicio(uow, proyectos, new LectorKmlXml()),
+    exportacionKml: new ExportacionKmlServicio(uow, proyectos, new EscritorKmlXml()),
     clientes,
     reservas: new ReservaServicio(uow, reloj, configuracion),
     ventas,

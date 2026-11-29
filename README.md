@@ -130,7 +130,7 @@ lotes-urbanizacion/
 │   │   │   └── servicios/    ReservaServicio, VentaServicio, PagoServicio, ImportacionKmlServicio...
 │   │   ├── infraestructura/
 │   │   │   ├── bd/           conexión (Neon o en memoria), migraciones, repositorios SQL, vaciado
-│   │   │   ├── kml/          lector de archivos KML
+│   │   │   ├── kml/          lector y escritor de archivos KML
 │   │   │   ├── seguridad.ts  bcrypt y JWT
 │   │   │   └── reloj.ts      RelojSistema y RelojFijo
 │   │   ├── http/             rutas, validación con zod, autenticación y errores

@@ -15,6 +15,7 @@ import { useAvisos } from '../../componentes/Avisos';
 import { Cargando, MensajeError } from '../../componentes/Basicos';
 import { LeyendaEstados } from '../../componentes/mapa/LeyendaEstados';
 import { MapaLotes, type ControlMapa } from '../../componentes/mapa/MapaLotes';
+import { guardarArchivo } from '../../utilidades/guardarArchivo';
 import { useCambiosEnVivo } from '../../utilidades/useCambiosEnVivo';
 import { useDatos } from '../../utilidades/useDatos';
 import { useOperacion } from '../../utilidades/useOperacion';
@@ -141,6 +142,17 @@ export function ProyectoMapa() {
     },
   };
 
+  /** Descarga el proyecto como KML para Google Earth (docs/DECISIONES.md §23). */
+  const exportarKml = async () => {
+    try {
+      const { nombre, contenido } = await api.proyectos.exportarKml(proyectoId);
+      guardarArchivo(nombre, contenido);
+      avisos.exito(`Se descargó ${nombre}.`);
+    } catch (error) {
+      avisos.error(error);
+    }
+  };
+
   const formaEditada = interaccion.tipo === 'editar-forma' ? interaccion.forma : null;
 
   const guardarForma = async () => {
@@ -189,6 +201,7 @@ export function ProyectoMapa() {
           puedeGuardarForma={formaEditada !== null}
           onModo={(dibujo) => setInteraccion({ tipo: dibujo })}
           onImportarKml={() => abrirDialogoProyecto('importar-kml')}
+          onExportarKml={exportarKml}
           onActualizar={refrescar}
           onGuardarForma={guardarForma}
           onCancelar={volverANormal}

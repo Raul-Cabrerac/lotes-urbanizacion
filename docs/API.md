@@ -48,6 +48,7 @@ Base: `http://localhost:3000/api`. El frontend la llama a través del proxy de V
 | GET | `/proyectos/:id/lotes?estado=&etapa=&manzano=&q=` | admin, asesor | Lotes filtrados, con su geometría |
 | POST | `/proyectos/:id/lotes` | admin | Crear un lote dibujado `{ codigo, geometria, precio?, manzano?, etapa?, ... }` |
 | POST | `/proyectos/:id/lotes/importar-kml` | admin | Importar `{ kml, precioPorDefecto?, manzanoPorDefecto?, etapaPorDefecto? }` (todo o nada) |
+| GET | `/proyectos/:id/lotes/exportar-kml` | admin, asesor | Descargar el proyecto como KML para Google Earth (`application/vnd.google-earth.kml+xml`, con `Content-Disposition: attachment`): el perímetro y cada lote con sus datos en `ExtendedData`, con las mismas claves que lee la importación. El asesor solo exporta proyectos publicados |
 | POST | `/lotes/analizar-geometria` | admin | Valida un polígono y devuelve superficie y dimensiones sugeridas |
 | GET | `/lotes/:id` | admin, asesor | Detalle bajo demanda, con la reserva activa o la venta vigente |
 | PUT | `/lotes/:id` | admin | Editar datos, precio o geometría |

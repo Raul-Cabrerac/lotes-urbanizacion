@@ -10,8 +10,9 @@
  */
 import type { Configuracion } from '../dominio/configuracion';
 import type { FechaISO } from '../dominio/fechas';
+import type { PoligonoGeoJSON } from '../dominio/geometria';
 import type { Permiso } from '../dominio/permisos';
-import type { Rol } from '../dominio/tipos';
+import type { EstadoLote, Rol } from '../dominio/tipos';
 import type { Repositorios } from './repositorios';
 
 export type * from './repositorios';
@@ -51,6 +52,28 @@ export interface PlacemarkKml {
 export interface LectorKml {
   /** Lanza KML_INVALIDO si el contenido no es un KML legible. */
   leer(contenido: string): PlacemarkKml[];
+}
+
+/** Un lote tal como se escribe en el KML exportado (docs/DECISIONES.md §23). */
+export interface LoteKml {
+  codigo: string;
+  estado: EstadoLote;
+  /** ExtendedData: las mismas claves que lee la importación (codigo, manzano, precio...). */
+  propiedades: Record<string, string>;
+  geometria: PoligonoGeoJSON;
+}
+
+/** El proyecto completo que se exporta a KML: perímetro y lotes. */
+export interface DocumentoKml {
+  nombre: string;
+  descripcion: string;
+  limite: PoligonoGeoJSON | null;
+  lotes: LoteKml[];
+}
+
+export interface EscritorKml {
+  /** Devuelve el texto del archivo KML, listo para abrir en Google Earth o volver a importar. */
+  escribir(documento: DocumentoKml): string;
 }
 
 /** De dónde leen los servicios los valores clave del negocio que fija el administrador. */

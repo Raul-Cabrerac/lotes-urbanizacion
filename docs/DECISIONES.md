@@ -467,3 +467,32 @@ convenciones del equipo (archivos cortos, sin `any` ni `!`, un repositorio por a
 - **Por qué:** el WebSocket avisa al instante y solo cuando algo cambió; avisar el recurso y no los
   datos mantiene una sola puerta de entrada a los datos, la API, con sus permisos y sus pruebas.
 
+## 23. Exportar un proyecto a KML
+
+- **Contexto:** el docente pidió (2026-11-25) que el KML funcione en los dos sentidos: cargar en el
+  sistema lo dibujado en Google Earth (ya existía, consigna §4) y llevar a Google Earth lo que está
+  en el sistema.
+- **Elegido:**
+  - Botón **Exportar KML** en la barra del mapa, para el administrador y el asesor (permiso
+    `lotes:ver`; el asesor solo ve proyectos publicados, así que solo exporta esos). La ruta es
+    `GET /api/proyectos/:id/lotes/exportar-kml` y el archivo se llama como el proyecto, sin tildes
+    (`urbanizacion-los-jardines-del-urubo.kml`).
+  - El archivo es el inverso exacto de la importación: un `<Placemark>` por lote con su código como
+    nombre y en `<ExtendedData>` las mismas claves que lee `ImportacionKmlServicio` (`codigo`,
+    `manzano`, `etapa`, `precio`, `superficie`, `dimensiones`), más el perímetro con `tipo=limite`.
+    Así un KML exportado se vuelve a importar sin tocarlo (lo prueba el E2E 12).
+  - Lo vacío no se escribe, y tampoco un precio 0 («sin precio»): al importar se usa el valor por
+    defecto del formulario. El estado del lote va como dato informativo; al importar, todo lote
+    nuevo empieza DISPONIBLE, porque las reservas y ventas no viajan en el archivo.
+  - En Google Earth cada lote se pinta con el color de su estado (los mismos del mapa) y el
+    perímetro solo con su borde.
+  - Mismo diseño que la lectura: el servicio arma el contenido (`ExportacionKmlServicio`, con
+    unitarias) y el puerto `EscritorKml` lo escribe (`infraestructura/kml/EscritorKmlXml.ts`),
+    sin librerías nuevas.
+- **Fuera del alcance:** clientes, reservas, ventas y pagos no se exportan: son datos personales y
+  financieros que no hacen falta para ubicar lotes en Google Earth.
+- **Alternativas:** exportar GeoJSON (Google Earth no lo abre directamente) o un KMZ comprimido
+  (exige una librería de ZIP, y un proyecto de cientos de lotes pesa pocos cientos de KB).
+- **Por qué:** con el mismo formato en los dos sentidos, un proyecto se puede revisar o corregir en
+  Google Earth y volver a cargar, o copiar como base de otro proyecto.
+
