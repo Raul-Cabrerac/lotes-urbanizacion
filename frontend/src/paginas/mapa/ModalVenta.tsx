@@ -2,12 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { api } from '../../api/api';
 import type { LoteDetalle } from '../../api/tipos';
 import {
+  LONGITUD_MAXIMA_ENTIDAD,
   MAX_CUOTAS,
   METODO_PAGO_POR_DEFECTO,
   METODOS_PAGO,
-  NUMERO_CUOTA_AL_FIRMAR,
   operacionesDelLote,
-  sumar,
   type MetodoPago,
   type ModalidadPago,
 } from '../../dominio';
@@ -17,10 +16,11 @@ import { Modal } from '../../componentes/Modal';
 import { SelectorCliente } from '../../componentes/SelectorCliente';
 import { numeroOIndefinido } from '../../utilidades/entradas';
 import { ETIQUETA_MODALIDAD } from '../../utilidades/estados';
-import { bs, fecha } from '../../utilidades/formato';
+import { bs } from '../../utilidades/formato';
 import { useDatos } from '../../utilidades/useDatos';
 import { useEnvio } from '../../utilidades/useEnvio';
 import { useValorDiferido } from '../../utilidades/useValorDiferido';
+import { VistaPlanVenta } from './VistaPlanVenta';
 
 /**
  * Condiciones que propone el formulario de venta. Son sugerencias, no reglas: el backend acepta
@@ -30,7 +30,10 @@ const MODALIDAD_SUGERIDA: ModalidadPago = 'FINANCIADO';
 const PORCENTAJE_CUOTA_INICIAL_SUGERIDA = 0.2;
 const CUOTAS_SUGERIDAS = 12;
 
-/** Registrar la venta de un lote, al contado o financiada con su plan de pagos (consigna, secciones 8 y 9). */
+/**
+ * Registrar la venta de un lote al contado, en cuotas con la empresa o con un crédito financiado por
+ * una entidad (consigna, secciones 8 y 9; docs/DECISIONES.md §24), con la vista previa de su plan de pagos.
+ */
 export function ModalVenta({
   lote,
   onCerrar,
@@ -52,6 +55,7 @@ export function ModalVenta({
   const [cuotaInicial, setCuotaInicial] = useState(String(Math.round(lote.precio * PORCENTAJE_CUOTA_INICIAL_SUGERIDA)));
   const [numeroCuotas, setNumeroCuotas] = useState(String(CUOTAS_SUGERIDAS));
   const [fechaPrimeraCuota, setFechaPrimeraCuota] = useState('');
+  const [entidad, setEntidad] = useState('');
   const [metodo, setMetodo] = useState<MetodoPago>(METODO_PAGO_POR_DEFECTO);
   const { enviar, enviando, error, setError } = useEnvio({ alConflicto: onConflicto });
   // El máximo de cuotas lo fija el administrador (docs/DECISIONES.md §20); la vista previa del
@@ -69,30 +73,42 @@ export function ModalVenta({
           fechaPrimeraCuota: fechaPrimeraCuota || undefined,
         }
       : {}),
+    // Crédito financiado: cuota inicial del cliente y un único desembolso de la entidad.
+    ...(modalidad === 'CREDITO_BANCARIO'
+      ? { cuotaInicial: numeroOIndefinido(cuotaInicial) ?? 0, fechaPrimeraCuota: fechaPrimeraCuota || undefined }
+      : {}),
   };
+  const credito = modalidad === 'CREDITO_BANCARIO';
 
   // Vista previa del cronograma (la calcula el backend con las mismas reglas que al vender), cuando
   // el usuario deja de escribir. Solo se muestra si corresponde a las condiciones actuales.
   const clavePlan = JSON.stringify(condiciones);
   const claveSimulada = useValorDiferido(clavePlan);
+  // Cada cronograma lleva la clave con la que se pidió: así nunca se muestra el de otras condiciones,
+  // ni siquiera en el instante entre que cambian y se pide el nuevo.
   const simulacion = useDatos(
-    () => api.ventas.simularPlan(JSON.parse(claveSimulada) as typeof condiciones),
+    async () => ({ clave: claveSimulada, cuotas: await api.ventas.simularPlan(JSON.parse(claveSimulada) as typeof condiciones) }),
     [claveSimulada],
   );
-  const alDia = clavePlan === claveSimulada && !simulacion.cargando && !simulacion.error;
-  const plan = alDia ? simulacion.datos : null;
+  const alDia = simulacion.datos?.clave === clavePlan && !simulacion.cargando && !simulacion.error;
+  const plan = alDia ? simulacion.datos?.cuotas : null;
 
   const vender = (e: FormEvent) => {
     e.preventDefault();
     if (!clienteId) return setError('Seleccione un cliente.');
     void enviar(async () =>
-      onVendido(await api.ventas.registrar({ loteId: lote.id, clienteId, metodoPago: metodo, ...condiciones })),
+      onVendido(
+        await api.ventas.registrar({
+          loteId: lote.id,
+          clienteId,
+          metodoPago: metodo,
+          ...condiciones,
+          ...(credito ? { entidadFinanciera: entidad } : {}),
+        }),
+      ),
     );
   };
 
-  const cuotaACobrar = plan?.find((c) => c.numero === NUMERO_CUOTA_AL_FIRMAR);
-  const mensuales = plan?.filter((c) => c.numero !== NUMERO_CUOTA_AL_FIRMAR) ?? [];
-  const filasVisibles = mensuales.length > 8 ? [...mensuales.slice(0, 5), null, ...mensuales.slice(-2)] : mensuales;
 
   return (
     <Modal titulo={`Vender lote ${lote.codigo}`} onCerrar={onCerrar} ancho testid="modal-venta">
@@ -124,8 +140,26 @@ export function ModalVenta({
                 <label>
                   <input type="radio" checked={modalidad === 'FINANCIADO'} onChange={() => setModalidad('FINANCIADO')} data-testid="venta-financiado" /> {ETIQUETA_MODALIDAD.FINANCIADO}
                 </label>
+                <label>
+                  <input type="radio" checked={credito} onChange={() => setModalidad('CREDITO_BANCARIO')} data-testid="venta-credito" /> {ETIQUETA_MODALIDAD.CREDITO_BANCARIO}
+                </label>
               </div>
             </Campo>
+            {credito && (
+              <>
+                <Campo etiqueta="Entidad financiera *" ayuda="Banco, cooperativa o mutual que presta el saldo y lo paga en un desembolso.">
+                  <input value={entidad} onChange={(e) => setEntidad(e.target.value)} maxLength={LONGITUD_MAXIMA_ENTIDAD} required data-testid="venta-entidad-financiera" />
+                </Campo>
+                <div className="fila-campos">
+                  <Campo etiqueta="Cuota inicial del cliente (Bs)">
+                    <input type="number" min="0" step="0.01" value={cuotaInicial} onChange={(e) => setCuotaInicial(e.target.value)} data-testid="venta-cuota-inicial" />
+                  </Campo>
+                  <Campo etiqueta="Fecha esperada del desembolso" ayuda="Si se deja vacía: un mes después de hoy.">
+                    <input type="date" value={fechaPrimeraCuota} onChange={(e) => setFechaPrimeraCuota(e.target.value)} data-testid="venta-fecha-desembolso" />
+                  </Campo>
+                </div>
+              </>
+            )}
             {modalidad === 'FINANCIADO' && (
               <>
                 <div className="fila-campos">
@@ -150,52 +184,7 @@ export function ModalVenta({
             </Campo>
           </div>
 
-          <div className="vista-plan" data-testid="venta-vista-plan">
-            <h3>Plan de pagos</h3>
-            <MensajeError mensaje={simulacion.error} testid="venta-error-plan" />
-            {plan && (
-              <>
-                {cuotaACobrar && (
-                  <div className="caja caja-verde">
-                    {cuotaACobrar.concepto}: <strong>{bs(cuotaACobrar.monto)}</strong> — se registra como pagada al confirmar la venta.
-                  </div>
-                )}
-                {mensuales.length > 0 && (
-                  <table className="tabla tabla-compacta">
-                    <thead>
-                      <tr>
-                        <th>N°</th>
-                        <th>Vence</th>
-                        <th className="numero">Monto</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filasVisibles.map((c, i) =>
-                        c ? (
-                          <tr key={c.numero}>
-                            <td>{c.numero}</td>
-                            <td>{fecha(c.fechaVencimiento)}</td>
-                            <td className="numero">{bs(c.monto)}</td>
-                          </tr>
-                        ) : (
-                          <tr key={`puntos-${i}`}>
-                            <td colSpan={3} className="texto-suave">
-                              …
-                            </td>
-                          </tr>
-                        ),
-                      )}
-                    </tbody>
-                  </table>
-                )}
-                {mensuales.length > 0 && (
-                  <p className="texto-suave pequeno">
-                    {mensuales.length} cuotas mensuales · saldo a financiar {bs(sumar(...mensuales.map((c) => c.monto)))}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
+          <VistaPlanVenta plan={plan} error={simulacion.error} entidad={credito ? entidad : null} />
         </div>
 
         <MensajeError mensaje={error} testid="venta-error" />

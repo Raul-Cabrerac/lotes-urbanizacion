@@ -103,7 +103,7 @@ export function Layout() {
               <span>Menú</span>
             </button>
             <ul className="menu-lista" id="menu-principal" ref={lista}>
-              {MENU.filter((item) => puede(item.permiso)).map((item) => (
+              {MENU.filter((item) => puede(item.permiso) && !(item.salvoCon && puede(item.salvoCon))).map((item) => (
                 <li key={item.ruta}>
                   <NavLink to={item.ruta} onClick={cerrarSiPlegado} data-testid={item.testid}>
                     {item.texto}

@@ -8,6 +8,7 @@
 import { Router } from 'express';
 import type { Servicios } from '../contenedor';
 import { autorizar, usuarioDe } from './middlewares/seguridad';
+import { POR_PAGINA_POR_DEFECTO } from '../dominio/paginacion';
 import { esquemas, leerId, leerPaginacion, parsear } from './validacion';
 
 export function rutasAuth(s: Servicios): Router {
@@ -197,6 +198,17 @@ export function rutasConfiguracion(s: Servicios): Router {
   });
   r.put('/', autorizar('configuracion:gestionar'), async (req, res) => {
     res.json(await s.configuracion.actualizar(parsear(esquemas.configuracion, req.body), usuarioDe(req)));
+  });
+  return r;
+}
+
+/** Siempre responde una página, con los totales de todas las comisiones que cumplen los filtros. */
+export function rutasComisiones(s: Servicios): Router {
+  const r = Router();
+  r.get('/', autorizar('comisiones:ver'), async (req, res) => {
+    const filtros = parsear(esquemas.filtrosComisiones, req.query);
+    const paginacion = leerPaginacion(req.query) ?? { pagina: 1, porPagina: POR_PAGINA_POR_DEFECTO };
+    res.json(await s.comisiones.listarPagina(filtros, paginacion, usuarioDe(req)));
   });
   return r;
 }

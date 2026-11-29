@@ -269,6 +269,9 @@ convenciones del equipo (archivos cortos, sin `any` ni `!`, un repositorio por a
 
 ## 16. «Crédito financiado»: el nombre visible de la venta financiada
 
+> **Reemplazada por §24 (2026-11-29).** El crédito financiado es ahora una modalidad propia
+> (`CREDITO_BANCARIO`), con la entidad que financia, y `FINANCIADO` se muestra como «En cuotas».
+
 - **Contexto:** al revisar el proyecto, el docente pidió (2026-11-21) que las modalidades de pago
   incluyan el «crédito financiado».
 - **Elegido:** la modalidad `FINANCIADO` se muestra como «Crédito financiado» en todas las
@@ -373,10 +376,12 @@ convenciones del equipo (archivos cortos, sin `any` ni `!`, un repositorio por a
   pidió que los valores clave del negocio no queden fijos en el código: el administrador tiene que
   poder cambiarlos sin pedir una versión nueva.
 - **Elegido:**
-  - Pantalla **Configuración** (`/configuracion`, solo admin) con tres valores:
+  - Pantalla **Configuración** (`/configuracion`, solo admin) con estos valores:
     - porcentaje mínimo del anticipo de la reserva (0 a 99 %, 10 % por defecto, §18);
     - días de vencimiento que propone el formulario de reserva (1 a 365, 7 por defecto, §15);
-    - máximo de cuotas de una venta financiada (1 a 240, 240 por defecto).
+    - máximo de cuotas de una venta financiada (1 a 240, 240 por defecto);
+    - desde §24, el % de comisión del asesor por venta al contado, en cuotas, con crédito
+      financiado y por reserva (0 a 100 %, 0 por defecto).
   - Los rangos y los valores por defecto están una sola vez en `dominio/configuracion.ts`
     (`DEFINICION_CONFIGURACION`), con `validarConfiguracion` (código `CONFIGURACION_INVALIDA`, 422).
     El frontend arma el formulario a partir de esa definición, por `frontend/src/dominio.ts` (§14).
@@ -496,3 +501,45 @@ convenciones del equipo (archivos cortos, sin `any` ni `!`, un repositorio por a
 - **Por qué:** con el mismo formato en los dos sentidos, un proyecto se puede revisar o corregir en
   Google Earth y volver a cargar, o copiar como base de otro proyecto.
 
+## 24. Crédito financiado por una entidad y comisiones del asesor
+
+- **Contexto:** el docente pidió (2026-11-25) que la venta admita el crédito de una entidad
+  financiera (banco o cooperativa) y que el asesor cobre una comisión según la condición de pago:
+  contado, cuotas, crédito financiado y reserva. El grupo respondió las dudas de la regla el
+  2026-11-29.
+- **Elegido, crédito financiado:**
+  - Modalidad nueva `CREDITO_BANCARIO`, con el nombre de la entidad (`entidadFinanciera`,
+    obligatoria, `ENTIDAD_FINANCIERA_REQUERIDA` 422, en `dominio/credito.ts`). `FINANCIADO` pasa a
+    mostrarse «En cuotas» (reemplaza §16).
+  - El plan tiene dos cuotas: la inicial que paga el cliente al firmar (puede ser 0) y una cuota
+    «Desembolso del crédito» por el resto, que vence en la fecha indicada o un mes después. Cuando
+    la entidad deposita, se registra como un pago más y el saldo llega a 0. Así el saldo sigue
+    siendo precio pactado − pagos válidos (§6), sin tablas nuevas.
+  - Migración `004_credito_y_comisiones.sql`: amplía el `CHECK` de la modalidad y agrega
+    `ventas.entidad_financiera`.
+- **Elegido, comisiones:**
+  - El administrador fija cuatro % en Configuración (§20): contado, cuotas, crédito y reserva. Por
+    defecto son 0: nadie cobra comisión hasta que el administrador lo decide.
+  - El % vigente **se congela** en la venta o la reserva (`porcentaje_comision`, migración 004).
+    Un cambio posterior rige solo para las operaciones nuevas.
+  - La comisión no se guarda: se calcula, igual que el saldo (`dominio/comision.ts`):
+    - **contado y crédito:** se gana entera cuando la venta queda saldada (al firmar, en el
+      contado; cuando se registra el desembolso, en el crédito);
+    - **cuotas:** se gana en proporción a lo cobrado (total × pagado ÷ precio pactado), truncado al
+      centavo, hasta que la venta queda saldada;
+    - **reserva:** el % del anticipo, ganado al reservar. Se mantiene aunque la reserva se cancele
+      o venza (el anticipo ya se cobró) y, si la reserva se convierte en venta, se suma a la
+      comisión de la venta;
+    - **venta anulada:** su comisión queda ANULADA y no suma; un pago anulado deja de contar.
+  - Pantalla **Comisiones** (`GET /api/comisiones`, permiso `comisiones:ver`): el administrador ve
+    las de todos y filtra por asesor; el asesor ve solo las suyas (`asesorDelAlcance` en
+    `dominio/permisos.ts`, aplicado en el servicio aunque pida otro `asesorId`). El asesor entra
+    desde el menú; el administrador, desde Reportes, para no agregar un octavo enlace a su barra.
+    Las operaciones con 0 % no aparecen.
+- **Fuera del alcance:** liquidar o pagar las comisiones (marcar que ya se le pagaron al asesor) y
+  el plan de cuotas que la entidad cobra al cliente: eso queda entre el cliente y la entidad.
+- **Alternativas:** guardar la comisión en una tabla al vender (habría que recalcularla con cada
+  pago o anulación) o modelar el crédito como venta al contado con una nota (el saldo llegaría a 0
+  antes de que la entidad pague).
+- **Por qué:** calcular la comisión con los pagos válidos la mantiene siempre al día, sin
+  sincronizar nada, y la regla queda en el dominio, donde se prueba con unitarias.

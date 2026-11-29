@@ -1,4 +1,4 @@
-// Consigna §5, §8 y §12: Manejo de reservas vencidas y anulación atómica en VentaServicio (Incidencia #5).
+// Consigna §5, §8 y §12: Manejo de reservas vencidas y anulación atómica en VentaServicio (Incidencia #5); crédito financiado y comisión (docs/DECISIONES.md §24).
 import { describe, expect, it, vi } from 'vitest';
 import type { UsuarioActual } from '../../../src/aplicacion/puertos';
 import { MOTIVO_VENCIMIENTO_RESERVA } from '../../../src/aplicacion/servicios/expirarReserva';
@@ -619,6 +619,102 @@ describe('VentaServicio', () => {
       const servicio = new VentaServicio(unidadDeTrabajoFalsa({}), relojEnHoy(), configuracionCon12);
       // Act + Assert
       await expect(servicio.simular(financiada(13))).rejects.toMatchObject({ codigo: 'NUMERO_CUOTAS_INVALIDO' });
+    });
+  });
+
+  // docs/DECISIONES.md §24: crédito financiado por una entidad y comisión congelada al vender.
+  describe('registrar un crédito financiado y congelar la comisión', () => {
+    const comisiones = { comisionContado: 3, comisionCuotas: 2, comisionCredito: 1.5 };
+    const configuracionConComisiones = { obtener: vi.fn().mockResolvedValue({ ...CONFIGURACION_POR_DEFECTO, ...comisiones }) };
+    const credito = vistaVenta({
+      reservaId: 20,
+      modalidad: 'CREDITO_BANCARIO',
+      cuotas: [
+        { id: 10, numero: 0, concepto: 'Cuota inicial', monto: 15000, fechaVencimiento: fechaEnDias(0) },
+        { id: 11, numero: 1, concepto: 'Desembolso del crédito', monto: 60000, fechaVencimiento: '2026-04-15' },
+      ],
+      pagos: [],
+    });
+
+    it('guarda la entidad, el plan con el desembolso y el % de comisión del crédito que rige hoy', async () => {
+      // Arrange
+      const repos = reposParaVenderLoteReservado(reservaConAnticipo(7500), credito);
+      const servicio = new VentaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy(), configuracionConComisiones);
+      // Act
+      await servicio.registrar(
+        { loteId: 5, clienteId: 7, modalidad: 'CREDITO_BANCARIO', cuotaInicial: 15000, entidadFinanciera: ' Banco Unión ' },
+        usuarioAsesor,
+      );
+      // Assert
+      expect(repos.ventas.crear).toHaveBeenCalledWith(
+        expect.objectContaining({
+          modalidad: 'CREDITO_BANCARIO',
+          cuotaInicial: 15000,
+          numeroCuotas: 1,
+          entidadFinanciera: 'Banco Unión',
+          porcentajeComision: 1.5,
+        }),
+        [
+          expect.objectContaining({ numero: 0, monto: 15000 }),
+          expect.objectContaining({ numero: 1, concepto: 'Desembolso del crédito', monto: 60000 }),
+        ],
+      );
+    });
+
+    it('cobra al firmar solo la cuota inicial: el anticipo y el resto, no el desembolso', async () => {
+      // Arrange
+      const repos = reposParaVenderLoteReservado(reservaConAnticipo(7500), credito);
+      const servicio = new VentaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy(), configuracionConComisiones);
+      // Act
+      await servicio.registrar(
+        { loteId: 5, clienteId: 7, modalidad: 'CREDITO_BANCARIO', cuotaInicial: 15000, entidadFinanciera: 'Banco Unión' },
+        usuarioAsesor,
+      );
+      // Assert
+      expect(repos.pagos.crear).toHaveBeenCalledTimes(2);
+      expect(repos.pagos.crear).toHaveBeenCalledWith(expect.objectContaining({ cuotaId: 10, monto: 7500, referencia: 'Anticipo de la reserva' }));
+      expect(repos.pagos.crear).toHaveBeenCalledWith(expect.objectContaining({ cuotaId: 10, monto: 7500, referencia: 'Cobrado al registrar la venta' }));
+    });
+
+    it.each([
+      ['CONTADO', 3],
+      ['FINANCIADO', 2],
+    ] as const)('congela el %% de comisión de la modalidad %s y no guarda entidad aunque se envíe', async (modalidad, porcentaje) => {
+      // Arrange
+      const repos = reposParaVenderLoteReservado(reservaConAnticipo(7500), ventaFinanciada(15000));
+      const servicio = new VentaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy(), configuracionConComisiones);
+      // Act
+      await servicio.registrar(
+        { loteId: 5, clienteId: 7, modalidad, cuotaInicial: 15000, numeroCuotas: 2, entidadFinanciera: 'Banco Unión' },
+        usuarioAsesor,
+      );
+      // Assert
+      expect(repos.ventas.crear).toHaveBeenCalledWith(
+        expect.objectContaining({ modalidad, entidadFinanciera: '', porcentajeComision: porcentaje }),
+        expect.any(Array),
+      );
+    });
+
+    it('guarda 0 % de comisión cuando el administrador no configuró comisiones', async () => {
+      // Arrange
+      const repos = reposParaVenderLoteReservado(reservaConAnticipo(7500), vistaVenta());
+      const servicio = new VentaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy());
+      // Act
+      await servicio.registrar({ loteId: 5, clienteId: 7, modalidad: 'CONTADO' }, usuarioAsesor);
+      // Assert
+      expect(repos.ventas.crear).toHaveBeenCalledWith(expect.objectContaining({ porcentajeComision: 0 }), expect.any(Array));
+    });
+
+    it('lanza ENTIDAD_FINANCIERA_REQUERIDA y no toca el lote ni crea la venta cuando el crédito no indica la entidad', async () => {
+      // Arrange
+      const repos = reposParaVenderLoteReservado(reservaConAnticipo(7500), credito);
+      const servicio = new VentaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy(), configuracionConComisiones);
+      // Act + Assert
+      await expect(
+        servicio.registrar({ loteId: 5, clienteId: 7, modalidad: 'CREDITO_BANCARIO', cuotaInicial: 15000, entidadFinanciera: '  ' }, usuarioAsesor),
+      ).rejects.toMatchObject({ codigo: 'ENTIDAD_FINANCIERA_REQUERIDA' });
+      expect(repos.lotes.cambiarEstadoSi).not.toHaveBeenCalled();
+      expect(repos.ventas.crear).not.toHaveBeenCalled();
     });
   });
 });

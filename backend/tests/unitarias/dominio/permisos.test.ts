@@ -1,8 +1,9 @@
-// Consigna §2, §11 y §12: Control de acceso por roles, permisos y alcance por cliente.
+// Consigna §2, §11 y §12: Control de acceso por roles, permisos y alcance por cliente y por asesor.
 import { describe, expect, it } from 'vitest';
 import { ErrorSinPermiso } from '../../../src/dominio/errores';
 import {
   alcanzaCliente,
+  asesorDelAlcance,
   clienteDelAlcance,
   estadosVisibles,
   permisosDeRol,
@@ -21,6 +22,7 @@ const PERMISOS_ASESOR: readonly Permiso[] = [
   'ventas:ver',
   'ventas:registrar',
   'pagos:registrar',
+  'comisiones:ver',
   'configuracion:ver',
 ];
 
@@ -40,6 +42,7 @@ const PERMISOS_ADMIN: readonly Permiso[] = [
   'pagos:anular',
   'usuarios:gestionar',
   'reportes:ver',
+  'comisiones:ver',
   'configuracion:ver',
   'configuracion:gestionar',
 ];
@@ -58,6 +61,7 @@ describe('permisos', () => {
       ['ASESOR', 'proyectos:ver', true],
       ['ASESOR', 'lotes:ver', true],
       ['ASESOR', 'clientes:gestionar', true],
+      ['ASESOR', 'comisiones:ver', true],
       ['ASESOR', 'reservas:gestionar', true],
       ['ASESOR', 'ventas:registrar', true],
       ['ASESOR', 'pagos:registrar', true],
@@ -91,6 +95,7 @@ describe('permisos', () => {
       ['CLIENTE', 'pagos:registrar', false],
       ['CLIENTE', 'usuarios:gestionar', false],
       ['CLIENTE', 'reportes:ver', false],
+      ['CLIENTE', 'comisiones:ver', false],
     ] as const)('deniega el permiso cuando el rol es %s y consulta %s -> %s', (rol, permiso, esperado) => {
       // Arrange
       const rolUsuario: Rol = rol;
@@ -215,6 +220,35 @@ describe('permisos', () => {
       const verificar = () => alcanzaCliente(usuario, 7);
       // Assert
       expect(verificar).toThrow(expect.objectContaining({ codigo: 'SIN_PERMISO' }));
+    });
+  });
+
+  describe('asesorDelAlcance', () => {
+    it('devuelve el asesor pedido cuando el administrador filtra por un asesor', () => {
+      // Arrange
+      const admin = { id: 1, rol: 'ADMIN' as const };
+      // Act
+      const alcance = asesorDelAlcance(admin, 3);
+      // Assert
+      expect(alcance).toBe(3);
+    });
+
+    it('devuelve undefined (las comisiones de todos) cuando el administrador no filtra', () => {
+      // Arrange
+      const admin = { id: 1, rol: 'ADMIN' as const };
+      // Act
+      const alcance = asesorDelAlcance(admin);
+      // Assert
+      expect(alcance).toBeUndefined();
+    });
+
+    it.each([undefined, 3])('devuelve su propio id cuando un asesor pide las comisiones del asesor %s', (pedido) => {
+      // Arrange
+      const asesor = { id: 2, rol: 'ASESOR' as const };
+      // Act
+      const alcance = asesorDelAlcance(asesor, pedido);
+      // Assert
+      expect(alcance).toBe(2);
     });
   });
 });

@@ -64,6 +64,7 @@ export const CODIGOS_ERROR = {
   CUOTA_INICIAL_INVALIDA: 'reglaNegocio',
   NUMERO_CUOTAS_INVALIDO: 'reglaNegocio',
   FECHA_PRIMERA_CUOTA_INVALIDA: 'reglaNegocio',
+  ENTIDAD_FINANCIERA_REQUERIDA: 'reglaNegocio',
   MONTO_INVALIDO: 'reglaNegocio',
   MONTO_EXCEDE_SALDO: 'reglaNegocio',
   MONTO_EXCEDE_CUOTA: 'reglaNegocio',

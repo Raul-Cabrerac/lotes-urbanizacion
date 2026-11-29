@@ -56,7 +56,7 @@ export class ReservaServicio {
    */
   async crear(entrada: EntradaReserva, usuario: UsuarioActual): Promise<ReservaVista> {
     validarFechaVencimiento(entrada.fechaVencimiento, this.reloj.hoy());
-    const { porcentajeMinimoAnticipo } = await this.configuracion.obtener();
+    const { porcentajeMinimoAnticipo, comisionReserva } = await this.configuracion.obtener();
     await vencerReservaDelLote(this.uow, this.reloj, entrada.loteId);
 
     const reservaId = await this.uow.transaccion(async (repos) => {
@@ -89,6 +89,8 @@ export class ReservaServicio {
         observacion: entrada.observacion?.trim() ?? '',
         anticipo: entrada.anticipo,
         metodoAnticipo: entrada.metodoAnticipo ?? METODO_PAGO_POR_DEFECTO,
+        // Se congela el % que rige hoy (docs/DECISIONES.md §24).
+        porcentajeComision: comisionReserva,
       });
       return reserva.id;
     });

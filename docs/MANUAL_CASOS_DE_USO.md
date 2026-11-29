@@ -66,7 +66,7 @@ navegador tiene su propia sesión, así que dos pestañas pueden tener dos usuar
 | Lote | Un terreno dentro de un proyecto, dibujado como polígono. Tiene código (A-05), manzano, etapa, superficie, dimensiones y precio de lista |
 | Cliente | La persona que reserva o compra. Se identifica por su documento (CI o NIT), que no se puede repetir |
 | Reserva | Aparta un lote para un cliente, que paga un anticipo de al menos el 10 % del precio. Estados: Activa, Vencida, Cancelada, Convertida (terminó en venta) |
-| Venta | La compra del lote. Puede ser **Al contado** o con **Crédito financiado**. Estados: Vigente o Anulada |
+| Venta | La compra del lote. Puede ser **Al contado**, **En cuotas** (crédito directo de la empresa) o con **Crédito financiado** (un banco o cooperativa paga el resto en un desembolso). Estados: Vigente o Anulada |
 | Precio pactado | El precio acordado en esa venta. Queda guardado en la venta y no cambia aunque cambie el precio del lote |
 | Plan de pagos | Las cuotas de una venta: la cuota inicial (número 0) y las cuotas mensuales |
 | Cuota | Una parte del plan. Estados: Pendiente, Pagada o Vencida |
@@ -156,7 +156,7 @@ Resultado esperado:
 |---|---|---|
 | C-02 | Disponible | Manzano C, Etapa 2, 375 m², 15 x 25 m, Bs 60.000. Botones **Reservar** y **Vender** |
 | A-03 | Reservado | «Reservado para María René Banzer», vence en 7 días, «Anticipo: Bs 7.200 · TRANSFERENCIA». Botones **Vender a María** y **Cancelar reserva** |
-| A-05 | Vendido | «Vendido a María René Banzer», Crédito financiado, precio pactado Bs 75.000, pagado Bs 20.000, saldo Bs 55.000. Botón **Ver plan de pagos**. No ofrece reservar ni vender |
+| A-05 | Vendido | «Vendido a María René Banzer», En cuotas, precio pactado Bs 75.000, pagado Bs 20.000, saldo Bs 55.000. Botón **Ver plan de pagos**. No ofrece reservar ni vender |
 | C-06 | Bloqueado | Ningún botón comercial (ni **Reservar** ni **Vender**). En «Administración del lote»: **Desbloquear** y **Eliminar**, además de los dos de edición |
 
 - Como administrador, además ves el bloque «Administración del lote». Siempre tiene **Editar datos
@@ -345,7 +345,7 @@ Usuario: Asesor.
 1. **Proyectos y mapa** → Los Jardines → lote **A-01** (Bs 78.000) → **Vender**.
 2. Cliente comprador: «Ana Lucía Rojas (5512893)».
 3. El precio pactado viene con el precio de lista, 78000. Déjalo.
-4. En Modalidad de pago viene marcado Crédito financiado: marca **Al contado**.
+4. En Modalidad de pago viene marcado En cuotas: marca **Al contado**.
 5. Pulsa **Confirmar venta**.
 6. En el panel del lote pulsa **Ver plan de pagos**.
 
@@ -361,12 +361,12 @@ Resultado esperado:
 Qué demuestra: al confirmar la venta el lote pasa a vendido, y un lote vendido no se vuelve a
 vender (consigna §5 y §8). Es el flujo del E2E 04.
 
-### CU-10 · Vender con crédito financiado y registrar pagos
+### CU-10 · Vender en cuotas y registrar pagos
 
 Usuario: Asesor. Es el caso más largo: reúne las reglas del dinero.
 
 1. **Proyectos y mapa** → Los Jardines → lote **A-02** (Bs 72.000) → **Vender**.
-2. Cliente: «Ana Lucía Rojas (5512893)». Modalidad: **Crédito financiado** (ya viene marcado).
+2. Cliente: «Ana Lucía Rojas (5512893)». Modalidad: **En cuotas** (ya viene marcado).
 3. El sistema sugiere cuota inicial 14400 y 12 cuotas. Cambia la cuota inicial a `80000` y lee el
    error. Luego déjala en `12000`.
 4. Mira el recuadro «Plan de pagos» y pulsa **Confirmar venta**.

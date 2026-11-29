@@ -9,6 +9,7 @@
 import type { Reloj } from './aplicacion/puertos';
 import { AuthServicio } from './aplicacion/servicios/AuthServicio';
 import { ClienteServicio } from './aplicacion/servicios/ClienteServicio';
+import { ComisionServicio } from './aplicacion/servicios/ComisionServicio';
 import { ConfiguracionServicio } from './aplicacion/servicios/ConfiguracionServicio';
 import { ExportacionKmlServicio } from './aplicacion/servicios/ExportacionKmlServicio';
 import { ImportacionKmlServicio } from './aplicacion/servicios/ImportacionKmlServicio';
@@ -69,6 +70,7 @@ export function crearContenedor({
     usuarios: new UsuarioServicio(uow, hasher),
     portal: new PortalServicio(clientes),
     reportes: new ReporteServicio(uow, reloj),
+    comisiones: new ComisionServicio(uow, reloj),
   };
 }
 

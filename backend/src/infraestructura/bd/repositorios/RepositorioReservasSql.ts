@@ -26,6 +26,7 @@ function consultaReservas(filtros: FiltrosReservas): { sql: string; parametros: 
     ['r.cliente_id = ?', filtros.clienteId],
     ['r.lote_id = ?', filtros.loteId],
     ['l.proyecto_id = ?', filtros.proyectoId],
+    ['r.asesor_id = ?', filtros.asesorId],
   ]);
   return { sql: `${SQL_RESERVA_VISTA} ${where}`, parametros };
 }
@@ -69,9 +70,20 @@ export function crearRepositorioReservas(bd: Consultas): RepositorioReservas {
     async crear(d) {
       const fila = await bd.filaObligatoria<FilaReserva>(
         `INSERT INTO reservas
-           (lote_id, cliente_id, asesor_id, fecha, fecha_vencimiento, observacion, anticipo, metodo_anticipo)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-        [d.loteId, d.clienteId, d.asesorId, d.fecha, d.fechaVencimiento, d.observacion, d.anticipo, d.metodoAnticipo],
+           (lote_id, cliente_id, asesor_id, fecha, fecha_vencimiento, observacion, anticipo, metodo_anticipo,
+            porcentaje_comision)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+        [
+          d.loteId,
+          d.clienteId,
+          d.asesorId,
+          d.fecha,
+          d.fechaVencimiento,
+          d.observacion,
+          d.anticipo,
+          d.metodoAnticipo,
+          d.porcentajeComision,
+        ],
       );
       return aReserva(fila);
     },

@@ -95,9 +95,18 @@ export function VentaDetalle() {
             <div className="texto-suave pequeno">CI/NIT {venta.cliente.documento}</div>
           </Dato>
           <Dato etiqueta="Asesor">{venta.asesor.nombre}</Dato>
-          <Dato etiqueta="Modalidad">{ETIQUETA_MODALIDAD[venta.modalidad]}</Dato>
-          <Dato etiqueta="Cuota inicial">{venta.modalidad === 'FINANCIADO' ? bs(venta.cuotaInicial) : '—'}</Dato>
-          <Dato etiqueta="Cuotas mensuales">{venta.numeroCuotas || '—'}</Dato>
+          <Dato etiqueta="Modalidad" testid="venta-modalidad">
+            {ETIQUETA_MODALIDAD[venta.modalidad]}
+          </Dato>
+          <Dato etiqueta="Cuota inicial">{venta.modalidad === 'CONTADO' ? '—' : bs(venta.cuotaInicial)}</Dato>
+          {venta.modalidad === 'CREDITO_BANCARIO' ? (
+            <Dato etiqueta="Entidad financiera" testid="venta-entidad-financiera">
+              {venta.entidadFinanciera}
+              <div className="texto-suave pequeno">Paga el saldo en un desembolso</div>
+            </Dato>
+          ) : (
+            <Dato etiqueta="Cuotas mensuales">{venta.numeroCuotas || '—'}</Dato>
+          )}
           <Dato etiqueta="Próximo vencimiento" testid="venta-proxima">
             {vigente && resumen.proximaCuota
               ? `${fecha(resumen.proximaCuota.fechaVencimiento)} · ${bs(resumen.proximaCuota.montoPendiente)}`

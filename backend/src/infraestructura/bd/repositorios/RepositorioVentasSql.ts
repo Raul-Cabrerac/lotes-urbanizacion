@@ -41,6 +41,7 @@ function consultaVentas(filtros: FiltrosVentas): { sql: string; parametros: unkn
     ['v.lote_id = ?', filtros.loteId],
     ['v.estado = ?', filtros.estado],
     ['l.proyecto_id = ?', filtros.proyectoId],
+    ['v.asesor_id = ?', filtros.asesorId],
   ]);
   return { sql: `${SQL_VENTA_VISTA} ${where}`, parametros };
 }
@@ -94,8 +95,8 @@ export function crearRepositorioVentas(bd: Consultas): RepositorioVentas {
     async crear(d, cuotasNuevas) {
       const venta = await bd.filaObligatoria<FilaVenta>(
         `INSERT INTO ventas (lote_id, cliente_id, asesor_id, reserva_id, fecha, precio_pactado,
-                             modalidad, cuota_inicial, numero_cuotas)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+                             modalidad, cuota_inicial, numero_cuotas, entidad_financiera, porcentaje_comision)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
         [
           d.loteId,
           d.clienteId,
@@ -106,6 +107,8 @@ export function crearRepositorioVentas(bd: Consultas): RepositorioVentas {
           d.modalidad,
           d.cuotaInicial,
           d.numeroCuotas,
+          d.entidadFinanciera,
+          d.porcentajeComision,
         ],
       );
       const cuotas: Cuota[] = [];

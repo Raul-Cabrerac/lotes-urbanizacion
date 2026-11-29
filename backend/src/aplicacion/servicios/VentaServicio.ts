@@ -1,3 +1,5 @@
+import { porcentajeComisionDeVenta } from '../../dominio/comision';
+import { entidadFinancieraDeLaVenta } from '../../dominio/credito';
 import { comparar } from '../../dominio/dinero';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorSinPermiso } from '../../dominio/errores';
 import type { FechaISO } from '../../dominio/fechas';
@@ -29,9 +31,12 @@ export interface EntradaVenta {
   numeroCuotas?: number;
   fechaPrimeraCuota?: FechaISO;
   metodoPago?: MetodoPago; // cómo se cobra la cuota inicial o el pago al contado
+  entidadFinanciera?: string; // obligatoria en un crédito financiado (CREDITO_BANCARIO)
 }
 
-export type EntradaSimulacion = Omit<EntradaVenta, 'loteId' | 'clienteId' | 'metodoPago'> & { precioPactado: number };
+export type EntradaSimulacion = Omit<EntradaVenta, 'loteId' | 'clienteId' | 'metodoPago' | 'entidadFinanciera'> & {
+  precioPactado: number;
+};
 
 /** Ventas de lotes y su plan de pagos (consigna, secciones 8 y 9). */
 export class VentaServicio {
@@ -80,10 +85,13 @@ export class VentaServicio {
    *   de la reserva cuenta como parte de ese cobro.
    * Si cualquier paso falla no se guarda nada (no quedan estados parciales).
    * El precio pactado queda guardado en la venta: si después cambia el precio
-   * del lote, la venta no se modifica.
+   * del lote, la venta no se modifica. Lo mismo el % de comisión del asesor de la modalidad
+   * (docs/DECISIONES.md §24): se congela con el que rige hoy.
    */
   async registrar(entrada: EntradaVenta, usuario: UsuarioActual) {
-    const { maximoCuotas } = await this.configuracion.obtener();
+    const entidadFinanciera = entidadFinancieraDeLaVenta(entrada.modalidad, entrada.entidadFinanciera);
+    const configuracion = await this.configuracion.obtener();
+    const { maximoCuotas } = configuracion;
     await vencerReservaDelLote(this.uow, this.reloj, entrada.loteId);
     const ventaId = await this.uow.transaccion(async (repos) => {
       const lote = await repos.lotes.buscarPorId(entrada.loteId);
@@ -137,6 +145,8 @@ export class VentaServicio {
           precioPactado,
           modalidad: entrada.modalidad,
           ...condicionesEfectivas(entrada),
+          entidadFinanciera,
+          porcentajeComision: porcentajeComisionDeVenta(entrada.modalidad, configuracion),
         },
         cuotas,
       );

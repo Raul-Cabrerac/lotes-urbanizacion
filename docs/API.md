@@ -64,7 +64,7 @@ Base: `http://localhost:3000/api`. El frontend la llama a través del proxy de V
 | POST | `/reservas/:id/cancelar` | admin, asesor | Cancelar `{ motivo? }`: el lote vuelve a DISPONIBLE |
 | GET | `/ventas?clienteId=&proyectoId=&estado=` | admin, asesor, cliente* | Listar ventas. Paginable |
 | POST | `/ventas/simular-plan` | admin, asesor | Vista previa del cronograma, sin guardar |
-| POST | `/ventas` | admin, asesor | Registrar venta `{ loteId, clienteId, modalidad, precioPactado?, cuotaInicial?, numeroCuotas?, fechaPrimeraCuota?, metodoPago? }` |
+| POST | `/ventas` | admin, asesor | Registrar venta `{ loteId, clienteId, modalidad, precioPactado?, cuotaInicial?, numeroCuotas?, fechaPrimeraCuota?, metodoPago?, entidadFinanciera? }`. `modalidad`: `CONTADO`, `FINANCIADO` (cuotas mensuales) o `CREDITO_BANCARIO` (crédito financiado: cuota inicial + una cuota «Desembolso del crédito» que paga la entidad; `entidadFinanciera` obligatoria, hasta 120 caracteres, y `numeroCuotas` se ignora). La venta guarda el `porcentajeComision` vigente de su modalidad (docs/DECISIONES.md §24) |
 | GET | `/ventas/:id` | admin, asesor, cliente* | Plan de pagos, pagos y saldo |
 | POST | `/ventas/:id/pagos` | admin, asesor | Registrar pago `{ cuotaId, monto, metodo?, referencia? }` |
 | POST | `/ventas/:id/anular` | admin | Anular venta `{ motivo }`: el lote vuelve a DISPONIBLE |
@@ -74,8 +74,9 @@ Base: `http://localhost:3000/api`. El frontend la llama a través del proxy de V
 | POST | `/usuarios` | admin | Crear usuario `{ nombre, email, password, rol, clienteId? }` |
 | PATCH | `/usuarios/:id` | admin | Activar o desactivar `{ activo }` |
 | GET | `/reportes/resumen` | admin | Reporte por proyecto: vendido, cobrado, por cobrar, vencido |
-| GET | `/configuracion` | admin, asesor | Valores clave vigentes: `{ porcentajeMinimoAnticipo, diasReservaSugeridos, maximoCuotas }`. El asesor la lee para proponer valores en los formularios |
-| PUT | `/configuracion` | admin | Cambiar uno o más valores (los que no se envían no cambian). Devuelve la configuración completa. Rangos: anticipo 0 a 99 % con 2 decimales; días sugeridos 1 a 365; máximo de cuotas 1 a 240 (docs/DECISIONES.md §20) |
+| GET | `/comisiones?asesorId=&condicion=&proyectoId=` | admin, asesor | Comisiones de los asesores, de la más nueva a la más vieja. Siempre paginada, con `resumen: { total, ganada, pendiente }` de todas las que cumplen el filtro (sin las anuladas). Cada una: `{ id, origen (VENTA o RESERVA), operacionId, condicion, fecha, asesor, lote, cliente, entidadFinanciera, base, porcentaje, total, ganada, pendiente, estado }`, con `estado` PENDIENTE, PARCIAL, GANADA o ANULADA. `condicion`: `CONTADO`, `FINANCIADO`, `CREDITO_BANCARIO` o `RESERVA`. El asesor recibe solo las suyas (su `asesorId` se ignora); no aparecen las operaciones con 0 % (docs/DECISIONES.md §24) |
+| GET | `/configuracion` | admin, asesor | Valores clave vigentes: `{ porcentajeMinimoAnticipo, diasReservaSugeridos, maximoCuotas, comisionContado, comisionCuotas, comisionCredito, comisionReserva }`. El asesor la lee para proponer valores en los formularios |
+| PUT | `/configuracion` | admin | Cambiar uno o más valores (los que no se envían no cambian). Devuelve la configuración completa. Rangos: anticipo 0 a 99 % con 2 decimales; días sugeridos 1 a 365; máximo de cuotas 1 a 240; las cuatro comisiones 0 a 100 % con 2 decimales, 0 por defecto (docs/DECISIONES.md §20 y §24) |
 | POST | `/pruebas/reiniciar` | público, **solo con `ENTORNO=pruebas`** | Vuelve a los datos demo (lo usan los E2E) |
 
 \* El cliente solo recibe sus propias ventas; si pide la de otro cliente recibe **403**.
@@ -149,6 +150,7 @@ Los códigos del dominio están definidos una sola vez en `backend/src/dominio/e
 | `ANTICIPO_EXCEDE_COBRO_AL_FIRMAR` | 422 | `dominio/venta.ts` | Vender un lote reservado cuando su anticipo supera lo que se cobra al firmar (por ejemplo, una cuota inicial menor al anticipo) |
 | `RESERVA_NO_ACTIVA` | 409 | `dominio/reserva.ts`, `ReservaServicio` | Cancelar una reserva que ya no está ACTIVA, o que otro usuario cerró al mismo tiempo |
 | `PRECIO_PACTADO_INVALIDO` · `CUOTA_INICIAL_INVALIDA` · `NUMERO_CUOTAS_INVALIDO` · `FECHA_PRIMERA_CUOTA_INVALIDA` | 422 | `dominio/planPagos.ts` | Plan de pagos imposible |
+| `ENTIDAD_FINANCIERA_REQUERIDA` | 422 | `dominio/credito.ts` | Vender con crédito financiado sin indicar la entidad (o solo con espacios) |
 | `MONTO_INVALIDO` | 422 | `dominio/planPagos.ts` | Pago ≤ 0 o con más de 2 decimales |
 | `MONTO_EXCEDE_SALDO` | 422 | `dominio/planPagos.ts` | El pago dejaría el saldo negativo |
 | `MONTO_EXCEDE_CUOTA` | 422 | `dominio/planPagos.ts` | El pago supera lo pendiente de la cuota |

@@ -7,8 +7,9 @@ import { useDatos } from './useDatos';
  * - Si cambian los filtros vuelve a la página 1: con otros filtros, la página actual puede no existir.
  * - Si la página quedó vacía (por ejemplo, se canceló la única reserva de la última página), pasa a
  *   la última que existe.
+ * La página puede traer datos extra (por ejemplo, los totales de las comisiones): se conservan.
  */
-export function useListadoPaginado<T>(cargar: (paginacion: Paginacion) => Promise<Pagina<T>>, filtros: unknown[]) {
+export function useListadoPaginado<P extends Pagina<unknown>>(cargar: (paginacion: Paginacion) => Promise<P>, filtros: unknown[]) {
   const [paginacion, setPaginacion] = useState<Paginacion>({ pagina: 1, porPagina: POR_PAGINA_POR_DEFECTO });
   const claveFiltros = JSON.stringify(filtros);
   const [filtrosAnteriores, setFiltrosAnteriores] = useState(claveFiltros);

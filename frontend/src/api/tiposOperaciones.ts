@@ -1,6 +1,8 @@
 /** Tipos de las operaciones comerciales tal como los devuelve la API: reservas, ventas, plan de pagos, reportes y portal. */
 import type {
+  CondicionComision,
   ConteoPorEstado,
+  EstadoComision,
   EstadoCuota,
   EstadoPago,
   EstadoProyecto,
@@ -23,6 +25,8 @@ export interface Reserva {
   /** Lo que el cliente pagó para apartar el lote; se descuenta al vender. */
   anticipo: number;
   metodoAnticipo: MetodoPago;
+  /** % de comisión del asesor sobre el anticipo, congelado al reservar. */
+  porcentajeComision: number;
   estado: EstadoReserva;
   motivoFinalizacion: string | null;
   finalizadaEn: string | null;
@@ -79,6 +83,10 @@ export interface Venta {
   modalidad: ModalidadPago;
   cuotaInicial: number;
   numeroCuotas: number;
+  /** Banco, cooperativa o mutual del crédito financiado; vacío en las demás modalidades. */
+  entidadFinanciera: string;
+  /** % de comisión del asesor sobre el precio pactado, congelado al vender. */
+  porcentajeComision: number;
   estado: EstadoVenta;
   motivoAnulacion: string | null;
   anuladaEn: string | null;
@@ -89,6 +97,27 @@ export interface Venta {
   cuotas: Cuota[];
   pagos: Pago[];
   resumen: ResumenPlan;
+}
+
+/** Comisión de un asesor por una venta o una reserva (docs/DECISIONES.md §24). */
+export interface Comision {
+  /** 'venta-12' o 'reserva-5'. */
+  id: string;
+  origen: 'VENTA' | 'RESERVA';
+  operacionId: number;
+  condicion: CondicionComision;
+  fecha: string;
+  asesor: Referencia;
+  lote: LoteResumen;
+  cliente: ClienteResumen;
+  entidadFinanciera: string;
+  /** Precio pactado de la venta o anticipo de la reserva. */
+  base: number;
+  porcentaje: number;
+  total: number;
+  ganada: number;
+  pendiente: number;
+  estado: EstadoComision;
 }
 
 export interface CuotaSimulada {

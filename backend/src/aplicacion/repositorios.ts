@@ -156,6 +156,7 @@ export interface FiltrosReservas {
   clienteId?: number;
   loteId?: number;
   proyectoId?: number;
+  asesorId?: number;
 }
 
 export interface NuevaReserva {
@@ -167,6 +168,7 @@ export interface NuevaReserva {
   observacion: string;
   anticipo: number;
   metodoAnticipo: MetodoPago;
+  porcentajeComision: number;
 }
 
 export interface RepositorioReservas {
@@ -185,6 +187,7 @@ export interface FiltrosVentas {
   proyectoId?: number;
   loteId?: number;
   estado?: EstadoVenta;
+  asesorId?: number;
 }
 
 export interface NuevaVenta {
@@ -197,6 +200,8 @@ export interface NuevaVenta {
   modalidad: ModalidadPago;
   cuotaInicial: number;
   numeroCuotas: number;
+  entidadFinanciera: string;
+  porcentajeComision: number;
 }
 
 export interface RepositorioVentas {

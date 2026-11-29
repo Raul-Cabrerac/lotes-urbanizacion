@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Reserva, Venta } from '../api/tiposOperaciones';
-import { ETIQUETA_MODALIDAD } from '../utilidades/estados';
+import { describirModalidad } from '../utilidades/estados';
 import { bs, fecha, plural } from '../utilidades/formato';
 import { Insignia, Vacio } from './Basicos';
 import { Tabla } from './Tabla';
@@ -20,13 +20,7 @@ export function TablaVentas({ ventas, mostrarCliente = true }: { ventas: Venta[]
         { titulo: 'Lote', celda: (v) => <strong className="codigo">{v.lote.codigo}</strong> },
         { titulo: 'Proyecto', celda: (v) => v.lote.proyecto.nombre },
         mostrarCliente && { titulo: 'Cliente', celda: (v) => v.cliente.nombreCompleto },
-        {
-          titulo: 'Modalidad',
-          celda: (v) =>
-            v.modalidad === 'CONTADO'
-              ? ETIQUETA_MODALIDAD.CONTADO
-              : `${ETIQUETA_MODALIDAD.FINANCIADO} en ${plural(v.numeroCuotas, 'cuota', 'cuotas')}`,
-        },
+        { titulo: 'Modalidad', celda: (v) => describirModalidad(v) },
         { titulo: 'Precio pactado', clase: 'numero', celda: (v) => bs(v.precioPactado) },
         { titulo: 'Pagado', clase: 'numero', celda: (v) => bs(v.resumen.totalPagado) },
         {

@@ -1,6 +1,7 @@
 /** Funciones para cada endpoint de la API REST. */
 import { consulta, descargar, pedir } from './http';
 import type {
+  CondicionComision,
   Configuracion,
   EstadoLote,
   EstadoReserva,
@@ -9,11 +10,13 @@ import type {
   ModalidadPago,
   Pagina,
   Paginacion,
+  ResumenComisiones,
   Rol,
 } from '../dominio';
 import type { Cliente, Lote, LoteDetalle, Poligono, Proyecto, ProyectoDetalle, ProyectoListado, Usuario } from './tipos';
 import type {
   ClienteDetalle,
+  Comision,
   CuotaSimulada,
   PortalCliente,
   Reporte,
@@ -63,6 +66,12 @@ interface DatosVenta {
   numeroCuotas?: number;
   fechaPrimeraCuota?: string;
   metodoPago?: MetodoPago;
+  entidadFinanciera?: string;
+}
+
+interface FiltrosComisiones {
+  asesorId?: number | '';
+  condicion?: CondicionComision | '';
 }
 
 interface FiltrosReservas {
@@ -162,6 +171,11 @@ export const api = {
 
   reportes: {
     resumen: () => pedir<Reporte>('GET', '/reportes/resumen'),
+  },
+
+  comisiones: {
+    listarPagina: (filtros: FiltrosComisiones, paginacion: Paginacion) =>
+      pedir<Pagina<Comision> & { resumen: ResumenComisiones }>('GET', `/comisiones${consulta({ ...filtros, ...paginacion })}`),
   },
 
   configuracion: {

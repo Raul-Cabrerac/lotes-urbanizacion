@@ -9,6 +9,7 @@ import type { ComponentType } from 'react';
 import type { Permiso } from './dominio';
 import { ClienteDetalle } from './paginas/ClienteDetalle';
 import { Clientes } from './paginas/Clientes';
+import { Comisiones } from './paginas/Comisiones';
 import { Configuracion } from './paginas/Configuracion';
 import { MiPortal } from './paginas/MiPortal';
 import { ProyectoMapa } from './paginas/mapa/ProyectoMapa';
@@ -23,8 +24,11 @@ export interface Pantalla {
   ruta: string;
   permiso: Permiso;
   Pagina: ComponentType;
-  /** Enlace del menú, en el orden de esta tabla. */
-  menu?: { texto: string; testid: string };
+  /**
+   * Enlace del menú, en el orden de esta tabla. Con `salvoCon`, no figura para quien tiene ese
+   * permiso porque llega a la pantalla desde otra (así la barra del administrador entra en una fila).
+   */
+  menu?: { texto: string; testid: string; salvoCon?: Permiso };
 }
 
 export const PANTALLAS: Pantalla[] = [
@@ -38,6 +42,14 @@ export const PANTALLAS: Pantalla[] = [
   // ventas, pero solo las suyas, y las ve en su portal; por eso abre el detalle y no esta lista.
   { ruta: '/ventas', permiso: 'ventas:registrar', Pagina: Ventas, menu: { texto: 'Ventas y pagos', testid: 'menu-ventas' } },
   { ruta: '/ventas/:id', permiso: 'ventas:ver', Pagina: VentaDetalle },
+  // El asesor ve solo sus comisiones y llega desde el menú; el administrador ve las de todos y
+  // llega desde Reportes (docs/DECISIONES.md §24).
+  {
+    ruta: '/comisiones',
+    permiso: 'comisiones:ver',
+    Pagina: Comisiones,
+    menu: { texto: 'Comisiones', testid: 'menu-comisiones', salvoCon: 'reportes:ver' },
+  },
   { ruta: '/reportes', permiso: 'reportes:ver', Pagina: Reportes, menu: { texto: 'Reportes', testid: 'menu-reportes' } },
   { ruta: '/usuarios', permiso: 'usuarios:gestionar', Pagina: Usuarios, menu: { texto: 'Usuarios', testid: 'menu-usuarios' } },
   {

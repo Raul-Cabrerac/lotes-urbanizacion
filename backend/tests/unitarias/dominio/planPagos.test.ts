@@ -1,8 +1,9 @@
-// Consigna §12: Generar cuotas de un plan de pagos, reglas de pagos y trazabilidad de anulaciones.
+// Consigna §12: Generar cuotas de un plan de pagos (también del crédito financiado), reglas de pagos y trazabilidad de anulaciones.
 import { describe, expect, it } from 'vitest';
 import { MONTO_MAXIMO, sumar } from '../../../src/dominio/dinero';
 import {
   calcularEstadoCuota,
+  condicionesEfectivas,
   generarPlanDePagos,
   MAX_CUOTAS,
   operacionesDeLaVenta,
@@ -964,6 +965,87 @@ describe('planPagos', () => {
       const cuotas = generarPlanDePagos(condiciones);
       // Assert
       expect(cuotas).toHaveLength(MAX_CUOTAS);
+    });
+  });
+
+  // docs/DECISIONES.md §24: crédito financiado por una entidad financiera.
+  describe('generarPlanDePagos con crédito financiado (CREDITO_BANCARIO)', () => {
+    const credito = (cambios: Partial<CondicionesVenta> = {}): CondicionesVenta => ({
+      precioPactado: 75000,
+      modalidad: 'CREDITO_BANCARIO',
+      cuotaInicial: 15000,
+      fechaVenta: '2026-03-15',
+      ...cambios,
+    });
+
+    it('genera la cuota inicial del cliente y un único desembolso de la entidad por el resto', () => {
+      // Arrange
+      const condiciones = credito();
+      // Act
+      const cuotas = generarPlanDePagos(condiciones);
+      // Assert
+      expect(cuotas).toEqual([
+        { numero: 0, concepto: 'Cuota inicial', monto: 15000, fechaVencimiento: '2026-03-15' },
+        { numero: 1, concepto: 'Desembolso del crédito', monto: 60000, fechaVencimiento: '2026-04-15' },
+      ]);
+    });
+
+    it('ignora el número de cuotas pedido: el crédito tiene un solo desembolso', () => {
+      // Arrange
+      const condiciones = credito({ numeroCuotas: 24 });
+      // Act
+      const cuotas = generarPlanDePagos(condiciones);
+      // Assert
+      expect(cuotas.map((c) => c.numero)).toEqual([0, 1]);
+    });
+
+    it('genera solo el desembolso por el precio completo cuando la entidad financia el 100 % (sin cuota inicial)', () => {
+      // Arrange
+      const condiciones = credito({ cuotaInicial: undefined });
+      // Act
+      const cuotas = generarPlanDePagos(condiciones);
+      // Assert
+      expect(cuotas).toEqual([{ numero: 1, concepto: 'Desembolso del crédito', monto: 75000, fechaVencimiento: '2026-04-15' }]);
+    });
+
+    it('usa la fecha de la primera cuota como fecha esperada del desembolso', () => {
+      // Arrange
+      const condiciones = credito({ fechaPrimeraCuota: '2026-03-30' });
+      // Act
+      const [, desembolso] = generarPlanDePagos(condiciones);
+      // Assert
+      expect(desembolso?.fechaVencimiento).toBe('2026-03-30');
+    });
+
+    it('genera un desembolso de 1 centavo cuando la cuota inicial es el precio menos 0,01 (límite)', () => {
+      // Arrange
+      const condiciones = credito({ cuotaInicial: 74999.99 });
+      // Act
+      const [, desembolso] = generarPlanDePagos(condiciones);
+      // Assert
+      expect(desembolso?.monto).toBe(0.01);
+    });
+
+    it('lanza CUOTA_INICIAL_INVALIDA cuando la cuota inicial es igual al precio pactado', () => {
+      // Arrange
+      const condiciones = credito({ cuotaInicial: 75000 });
+      // Act + Assert
+      expect(() => generarPlanDePagos(condiciones)).toThrow(expect.objectContaining({ codigo: 'CUOTA_INICIAL_INVALIDA' }));
+    });
+  });
+
+  describe('condicionesEfectivas', () => {
+    it.each([
+      ['CONTADO', { cuotaInicial: 0, numeroCuotas: 0 }],
+      ['FINANCIADO', { cuotaInicial: 12000, numeroCuotas: 12 }],
+      ['CREDITO_BANCARIO', { cuotaInicial: 12000, numeroCuotas: 1 }],
+    ] as const)('guarda en la venta las condiciones que rigen cuando la modalidad es %s', (modalidad, esperadas) => {
+      // Arrange
+      const pedidas = { modalidad, cuotaInicial: 12000, numeroCuotas: 12 };
+      // Act
+      const efectivas = condicionesEfectivas(pedidas);
+      // Assert
+      expect(efectivas).toEqual(esperadas);
     });
   });
 });

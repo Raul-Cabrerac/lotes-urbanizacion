@@ -24,6 +24,7 @@ export const PERMISOS = {
   'pagos:anular': ['ADMIN'],
   'usuarios:gestionar': ['ADMIN'],
   'reportes:ver': ['ADMIN'],
+  'comisiones:ver': ['ADMIN', 'ASESOR'], // el asesor solo ve las suyas (asesorDelAlcance)
   // El asesor lee la configuración porque sus formularios la usan (anticipo mínimo, cuotas...).
   'configuracion:ver': ['ADMIN', 'ASESOR'],
   'configuracion:gestionar': ['ADMIN'],
@@ -57,6 +58,15 @@ export function clienteDelAlcance(usuario: { rol: Rol; clienteId: number | null 
   if (!seVinculaACliente(usuario.rol)) return undefined;
   if (!usuario.clienteId) throw new ErrorSinPermiso('Su usuario no está vinculado a un cliente.');
   return usuario.clienteId;
+}
+
+/**
+ * Asesor al que se limitan las comisiones que ve el usuario (docs/DECISIONES.md §24): el
+ * administrador ve las de todos o las del asesor que pida; cualquier otro rol, solo las suyas,
+ * aunque pida las de otro.
+ */
+export function asesorDelAlcance(usuario: { id: number; rol: Rol }, asesorPedido?: number): number | undefined {
+  return usuario.rol === 'ADMIN' ? asesorPedido : usuario.id;
 }
 
 /** true si el usuario puede ver las operaciones del cliente indicado. */

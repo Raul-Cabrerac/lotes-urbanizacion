@@ -15,9 +15,17 @@ const configuracion = (cambios: Partial<Configuracion> = {}): Configuracion => (
 
 describe('configuracion', () => {
   describe('CONFIGURACION_POR_DEFECTO', () => {
-    it('conserva los valores que regían cuando estaban fijos en el código', () => {
+    it('conserva los valores que regían cuando estaban fijos en el código y deja las comisiones en 0 %', () => {
       // Arrange
-      const esperada = { porcentajeMinimoAnticipo: PORCENTAJE_MINIMO_ANTICIPO, diasReservaSugeridos: 7, maximoCuotas: MAX_CUOTAS };
+      const esperada = {
+        porcentajeMinimoAnticipo: PORCENTAJE_MINIMO_ANTICIPO,
+        diasReservaSugeridos: 7,
+        maximoCuotas: MAX_CUOTAS,
+        comisionContado: 0,
+        comisionCuotas: 0,
+        comisionCredito: 0,
+        comisionReserva: 0,
+      };
       // Act
       const porDefecto = CONFIGURACION_POR_DEFECTO;
       // Assert
@@ -141,6 +149,29 @@ describe('configuracion', () => {
       expect(() => validarConfiguracion(dosMal)).toThrow(
         expect.objectContaining({ codigo: 'CONFIGURACION_INVALIDA', detalles: [expect.any(String), expect.any(String)] }),
       );
+    });
+
+    it.each([
+      ['0 % (la venta al contado no paga comisión)', 0],
+      ['el máximo exacto (100 %)', 100],
+      ['un porcentaje con 2 decimales', 2.5],
+    ] as const)('no lanza error cuando la comisión por venta al contado es %s', (_caso, valor) => {
+      // Arrange
+      const conComision = configuracion({ comisionContado: valor });
+      // Act
+      const validar = () => validarConfiguracion(conComision);
+      // Assert
+      expect(validar).not.toThrow();
+    });
+
+    it.each([
+      ['1 centésimo sobre el máximo', 100.01],
+      ['negativa', -0.01],
+    ] as const)('lanza CONFIGURACION_INVALIDA cuando la comisión por reserva es %s', (_caso, valor) => {
+      // Arrange
+      const fueraDeRango = configuracion({ comisionReserva: valor });
+      // Act + Assert
+      expect(() => validarConfiguracion(fueraDeRango)).toThrow(expect.objectContaining({ codigo: 'CONFIGURACION_INVALIDA' }));
     });
   });
 });

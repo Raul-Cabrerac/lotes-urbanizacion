@@ -61,6 +61,7 @@ export interface FilaReserva {
   observacion: string;
   anticipo: number;
   metodo_anticipo: string;
+  porcentaje_comision: number;
   estado: string;
   motivo_finalizacion: string | null;
   finalizada_en: Date | null;
@@ -77,6 +78,8 @@ export interface FilaVenta {
   modalidad: string;
   cuota_inicial: number;
   numero_cuotas: number;
+  entidad_financiera: string;
+  porcentaje_comision: number;
   estado: string;
   motivo_anulacion: string | null;
   anulada_en: Date | null;

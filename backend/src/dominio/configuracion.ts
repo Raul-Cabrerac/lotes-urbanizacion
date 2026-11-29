@@ -15,6 +15,14 @@ export interface Configuracion {
   diasReservaSugeridos: number;
   /** Máximo de cuotas mensuales que admite una venta en cuotas. */
   maximoCuotas: number;
+  /** % del precio pactado que gana el asesor en una venta al contado (docs/DECISIONES.md §24). */
+  comisionContado: number;
+  /** % del precio pactado que gana el asesor en una venta en cuotas, a medida que se cobra. */
+  comisionCuotas: number;
+  /** % del precio pactado que gana el asesor en un crédito financiado, al cobrarse el desembolso. */
+  comisionCredito: number;
+  /** % del anticipo que gana el asesor al reservar un lote. */
+  comisionReserva: number;
 }
 
 export type ClaveConfiguracion = keyof Configuracion;
@@ -56,7 +64,17 @@ export const DEFINICION_CONFIGURACION: Readonly<Record<ClaveConfiguracion, Defin
     decimales: 0,
     porDefecto: MAX_CUOTAS,
   },
+  // Comisiones (docs/DECISIONES.md §24): en 0, la condición de pago no paga comisión.
+  comisionContado: comision('Comisión del asesor por venta al contado'),
+  comisionCuotas: comision('Comisión del asesor por venta en cuotas'),
+  comisionCredito: comision('Comisión del asesor por crédito financiado'),
+  comisionReserva: comision('Comisión del asesor por reserva (sobre el anticipo)'),
 };
+
+/** Un porcentaje de comisión: de 0 a 100 % con hasta 2 decimales; por defecto 0 (no paga comisión). */
+function comision(etiqueta: string): DefinicionValor {
+  return { etiqueta, unidad: '%', minimo: 0, maximo: 100, decimales: 2, porDefecto: 0 };
+}
 
 export const CLAVES_CONFIGURACION = Object.keys(DEFINICION_CONFIGURACION) as ClaveConfiguracion[];
 
@@ -78,6 +96,10 @@ export function combinarConfiguracion(...fuentes: ValoresConfiguracion[]): Confi
     porcentajeMinimoAnticipo: valorDe('porcentajeMinimoAnticipo'),
     diasReservaSugeridos: valorDe('diasReservaSugeridos'),
     maximoCuotas: valorDe('maximoCuotas'),
+    comisionContado: valorDe('comisionContado'),
+    comisionCuotas: valorDe('comisionCuotas'),
+    comisionCredito: valorDe('comisionCredito'),
+    comisionReserva: valorDe('comisionReserva'),
   };
 }
 

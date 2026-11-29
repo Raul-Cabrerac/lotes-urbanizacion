@@ -1,4 +1,4 @@
-// Consigna §5, §7 y §12: Vencimiento, cancelación y verificación de cambiarEstadoSi en reservas (Incidencia #5).
+// Consigna §5, §7 y §12: Vencimiento, cancelación y verificación de cambiarEstadoSi en reservas (Incidencia #5); comisión congelada (docs/DECISIONES.md §24).
 import { describe, expect, it, vi } from 'vitest';
 import { MOTIVO_VENCIMIENTO_RESERVA } from '../../../src/aplicacion/servicios/expirarReserva';
 import { ReservaServicio } from '../../../src/aplicacion/servicios/ReservaServicio';
@@ -143,6 +143,7 @@ describe('ReservaServicio', () => {
         observacion: 'Señal pagada',
         anticipo: 8000,
         metodoAnticipo: 'EFECTIVO',
+        porcentajeComision: 0,
       });
       expect(resultado).toEqual(reservaCreada);
     });
@@ -620,6 +621,18 @@ describe('ReservaServicio', () => {
       await servicio.crear({ loteId: 1, clienteId: 7, anticipo: 9000 }, usuarioAsesor);
       // Assert
       expect(repos.reservas.crear).toHaveBeenCalledWith(expect.objectContaining({ anticipo: 9000 }));
+    });
+
+    // docs/DECISIONES.md §24: el % de comisión de la reserva se congela al reservar.
+    it('congela en la reserva el % de comisión por reserva que fijó el administrador', async () => {
+      // Arrange
+      const repos = reposParaReservar();
+      const configuracionConComision = { obtener: vi.fn().mockResolvedValue({ ...CONFIGURACION_POR_DEFECTO, comisionReserva: 10 }) };
+      const servicio = new ReservaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy(), configuracionConComision);
+      // Act
+      await servicio.crear({ loteId: 1, clienteId: 7, anticipo: 4500 }, usuarioAsesor);
+      // Assert
+      expect(repos.reservas.crear).toHaveBeenCalledWith(expect.objectContaining({ anticipo: 4500, porcentajeComision: 10 }));
     });
   });
 });

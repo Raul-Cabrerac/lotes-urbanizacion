@@ -18,6 +18,9 @@ export function Reportes() {
   return (
     <div className="pagina">
       <Encabezado titulo="Reportes" subtitulo={reporte ? `Generado el ${fechaHora(reporte.generadoEn)}` : undefined}>
+        <Link className="boton" to="/comisiones" data-testid="reportes-ver-comisiones">
+          Comisiones de los asesores
+        </Link>
         <button className="boton" onClick={recargar} data-testid="reporte-actualizar">
           <Icono nombre="actualizar" />
           Actualizar

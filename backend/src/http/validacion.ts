@@ -3,6 +3,8 @@
  * obligatorios, formatos). Las reglas de negocio se validan en src/dominio.
  */
 import { z } from 'zod';
+import { CONDICIONES_COMISION } from '../dominio/comision';
+import { LONGITUD_MAXIMA_ENTIDAD } from '../dominio/credito';
 import { esFechaISO } from '../dominio/fechas';
 import { ErrorValidacion } from '../dominio/errores';
 import { LARGO_MAXIMO } from '../dominio/lote';
@@ -157,6 +159,7 @@ export const esquemas = {
     numeroCuotas: numero('El número de cuotas').optional(),
     fechaPrimeraCuota: fecha.optional(),
     metodoPago: z.enum(METODOS_PAGO).optional(),
+    entidadFinanciera: opcional(LONGITUD_MAXIMA_ENTIDAD),
   }),
 
   simulacionPlan: z.object({
@@ -170,6 +173,12 @@ export const esquemas = {
   filtrosVentas: z.object({
     estado: filtro(z.enum(ESTADOS_VENTA)),
     clienteId: filtro(z.coerce.number().int().positive()),
+    proyectoId: filtro(z.coerce.number().int().positive()),
+  }),
+
+  filtrosComisiones: z.object({
+    asesorId: filtro(z.coerce.number().int().positive()),
+    condicion: filtro(z.enum(CONDICIONES_COMISION)),
     proyectoId: filtro(z.coerce.number().int().positive()),
   }),
 
@@ -213,6 +222,10 @@ export const esquemas = {
     porcentajeMinimoAnticipo: numero('El anticipo mínimo').optional(),
     diasReservaSugeridos: numero('El plazo sugerido de la reserva').optional(),
     maximoCuotas: numero('El máximo de cuotas').optional(),
+    comisionContado: numero('La comisión por venta al contado').optional(),
+    comisionCuotas: numero('La comisión por venta en cuotas').optional(),
+    comisionCredito: numero('La comisión por crédito financiado').optional(),
+    comisionReserva: numero('La comisión por reserva').optional(),
   }),
 };
 

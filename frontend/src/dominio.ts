@@ -50,6 +50,13 @@ export {
   type Pagina,
   type Paginacion,
 } from '../../backend/src/dominio/paginacion';
+export { CONCEPTO_DESEMBOLSO, LONGITUD_MAXIMA_ENTIDAD } from '../../backend/src/dominio/credito';
+export {
+  CONDICIONES_COMISION,
+  type CondicionComision,
+  type EstadoComision,
+  type ResumenComisiones,
+} from '../../backend/src/dominio/comision';
 export {
   CIERRE_SIN_AUTENTICAR,
   type MensajeEnVivo,

@@ -5,9 +5,21 @@
  * listas y las tablas los leen de aquí.
  */
 import type { CSSProperties } from 'react';
-import type { EstadoCuota, EstadoLote, EstadoPago, EstadoProyecto, EstadoReserva, EstadoVenta, ModalidadPago, Rol } from '../dominio';
+import type {
+  CondicionComision,
+  EstadoComision,
+  EstadoCuota,
+  EstadoLote,
+  EstadoPago,
+  EstadoProyecto,
+  EstadoReserva,
+  EstadoVenta,
+  ModalidadPago,
+  Rol,
+} from '../dominio';
+import { plural } from './formato';
 
-export type Estado = EstadoLote | EstadoProyecto | EstadoReserva | EstadoVenta | EstadoCuota | EstadoPago;
+export type Estado = EstadoLote | EstadoProyecto | EstadoReserva | EstadoVenta | EstadoCuota | EstadoPago | EstadoComision;
 
 /** Tono de la insignia: la clase `insignia-<tono>` de estilos.css pone el texto y el fondo. */
 type Tono = 'verde' | 'ambar' | 'rojo' | 'gris' | 'azul';
@@ -61,6 +73,9 @@ export const ASPECTO_ESTADO: Record<Estado, AspectoEstado> = {
   // Pago
   VALIDO: aspecto('verde', 'Válido', 'Válidos'),
   ANULADO: aspecto('gris', 'Anulado', 'Anulados'),
+  // Comisión (PENDIENTE es también de la cuota; ANULADA, de la venta)
+  PARCIAL: aspecto('azul', 'Parcial', 'Parciales'),
+  GANADA: aspecto('verde', 'Ganada', 'Ganadas'),
 };
 
 /** El color del estado en la variable `--color-estado`, para el `style` de un elemento. */
@@ -71,9 +86,24 @@ export function estiloEstado(estado: Estado): CSSProperties {
 /** Borde del lote seleccionado y trazo del polígono que se dibuja (el mismo azul que --seleccion). */
 export const COLOR_SELECCION = COLOR_TONO.azul;
 
+/** docs/DECISIONES.md §24: FINANCIADO son cuotas con la empresa; el crédito financiado lo paga una entidad. */
 export const ETIQUETA_MODALIDAD: Record<ModalidadPago, string> = {
   CONTADO: 'Al contado',
-  FINANCIADO: 'Crédito financiado',
+  FINANCIADO: 'En cuotas',
+  CREDITO_BANCARIO: 'Crédito financiado',
+};
+
+/** La condición de pago de una venta en una línea: «En 12 cuotas», «Crédito financiado · Banco Unión». */
+export function describirModalidad(venta: { modalidad: ModalidadPago; numeroCuotas: number; entidadFinanciera: string }): string {
+  if (venta.modalidad === 'FINANCIADO') return `En ${plural(venta.numeroCuotas, 'cuota', 'cuotas')}`;
+  if (venta.modalidad === 'CREDITO_BANCARIO') return `${ETIQUETA_MODALIDAD.CREDITO_BANCARIO} · ${venta.entidadFinanciera}`;
+  return ETIQUETA_MODALIDAD[venta.modalidad];
+}
+
+/** Qué origina cada comisión: la modalidad de la venta o la reserva. */
+export const ETIQUETA_CONDICION_COMISION: Record<CondicionComision, string> = {
+  ...ETIQUETA_MODALIDAD,
+  RESERVA: 'Reserva',
 };
 
 export const NOMBRE_ROL: Record<Rol, string> = {

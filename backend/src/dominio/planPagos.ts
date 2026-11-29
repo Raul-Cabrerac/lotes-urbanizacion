@@ -5,6 +5,7 @@
  *   saldo pendiente = precio pactado - suma de pagos VÁLIDOS
  * y nunca puede ser negativo.
  */
+import { CONCEPTO_DESEMBOLSO, CUOTAS_CREDITO_BANCARIO } from './credito';
 import { comparar, dividirEnPartes, enBolivianos, esMontoValido, MONTO_MAXIMO, restar, sumar } from './dinero';
 import { ErrorConflicto, ErrorReglaNegocio } from './errores';
 import { sumarMeses, type FechaISO } from './fechas';
@@ -35,8 +36,8 @@ export interface CuotaNueva {
 export interface CondicionesVenta {
   precioPactado: number;
   modalidad: ModalidadPago;
-  cuotaInicial?: number; // solo FINANCIADO
-  numeroCuotas?: number; // solo FINANCIADO
+  cuotaInicial?: number; // FINANCIADO y CREDITO_BANCARIO
+  numeroCuotas?: number; // solo FINANCIADO: el crédito bancario tiene un único desembolso
   fechaVenta: FechaISO;
   fechaPrimeraCuota?: FechaISO; // por defecto: un mes después de la venta
   /** Máximo de cuotas que fijó el administrador (docs/DECISIONES.md §20); por defecto, MAX_CUOTAS. */
@@ -48,6 +49,8 @@ export interface CondicionesVenta {
  * - CONTADO: una sola cuota (número 0) por el total, que vence el día de la venta.
  * - FINANCIADO: cuota inicial opcional (número 0, vence el día de la venta) y
  *   N cuotas mensuales iguales; los centavos sobrantes van en la última cuota.
+ * - CREDITO_BANCARIO: cuota inicial opcional del cliente (número 0) y el desembolso de la entidad
+ *   financiera (número 1) por el resto, que vence en la fecha de la primera cuota (docs/DECISIONES.md §24).
  */
 /**
  * Cuota inicial y número de cuotas que rigen la venta: al contado no hay ninguna de las dos; financiada,
@@ -57,6 +60,7 @@ export function condicionesEfectivas(
   c: Pick<CondicionesVenta, 'modalidad' | 'cuotaInicial' | 'numeroCuotas'>,
 ): { cuotaInicial: number; numeroCuotas: number } {
   if (c.modalidad === 'CONTADO') return { cuotaInicial: 0, numeroCuotas: 0 };
+  if (c.modalidad === 'CREDITO_BANCARIO') return { cuotaInicial: c.cuotaInicial ?? 0, numeroCuotas: CUOTAS_CREDITO_BANCARIO };
   return { cuotaInicial: c.cuotaInicial ?? 0, numeroCuotas: c.numeroCuotas ?? 0 };
 }
 
@@ -105,8 +109,9 @@ export function generarPlanDePagos(c: CondicionesVenta): CuotaNueva[] {
   // venta el 31/01 => cuotas el 28/02, 31/03, 30/04...
   const vencimiento = (i: number) =>
     c.fechaPrimeraCuota ? sumarMeses(c.fechaPrimeraCuota, i) : sumarMeses(c.fechaVenta, i + 1);
+  const concepto = (i: number) => (c.modalidad === 'CREDITO_BANCARIO' ? CONCEPTO_DESEMBOLSO : `Cuota ${i + 1}`);
   montos.forEach((monto, i) => {
-    cuotas.push({ numero: i + 1, concepto: `Cuota ${i + 1}`, monto, fechaVencimiento: vencimiento(i) });
+    cuotas.push({ numero: i + 1, concepto: concepto(i), monto, fechaVencimiento: vencimiento(i) });
   });
   return cuotas;
 }

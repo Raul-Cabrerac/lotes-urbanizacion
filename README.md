@@ -76,7 +76,7 @@ probar la reserva duplicada.
 | Estados y filtro por estado | DISPONIBLE verde, RESERVADO ámbar, VENDIDO rojo, BLOQUEADO gris; contadores y filtros |
 | Clientes, reserva y prevención de reserva duplicada | *Reservar* desde el lote, con "+ Nuevo cliente" y un anticipo; la segunda reserva simultánea se rechaza |
 | Cancelación, vencimiento y liberación | *Cancelar reserva*; las vencidas se liberan solas |
-| Venta, precio pactado y cambio a VENDIDO | *Vender* al contado o con crédito financiado; el precio pactado queda congelado |
+| Venta, precio pactado y cambio a VENDIDO | *Vender* al contado, en cuotas o con crédito financiado de una entidad; el precio pactado queda congelado |
 | Plan de pagos, cuotas, pagos, total pagado, saldo e historial | *Ventas y pagos → plan de pagos*; anular pago con motivo (admin) |
 | Consulta de operaciones del cliente | Portal *Mis lotes*, con su lote en el mapa |
 | Control de acceso por roles | Menú y botones según el rol; la API responde 401 o 403 |
@@ -198,7 +198,15 @@ DISPONIBLE ──reservar──► RESERVADO ──vender──► VENDIDO
   como parte de lo que se cobra al firmar.
 - Se vende un lote DISPONIBLE, o uno RESERVADO solo al cliente de la reserva.
 - El precio pactado se guarda en la venta: si cambia el precio del lote, la venta no cambia.
-- Financiado: cuota inicial + N cuotas mensuales; los centavos sobrantes van en la última cuota.
+- En cuotas (`FINANCIADO`): cuota inicial + N cuotas mensuales; los centavos sobrantes van en la
+  última cuota.
+- Crédito financiado (`CREDITO_BANCARIO`): cuota inicial del cliente + un desembolso de la entidad
+  financiera (banco o cooperativa) por el resto; el saldo llega a 0 cuando se registra el pago de
+  la entidad.
+- Comisión del asesor: un % por condición de pago (contado, cuotas, crédito y reserva) que fija el
+  administrador en Configuración (0 por defecto) y que queda fijo al vender o reservar. Contado y
+  crédito se ganan al quedar saldada la venta; en cuotas, en proporción a lo cobrado; la reserva,
+  al reservar, sobre el anticipo (docs/DECISIONES.md §24).
 - **Saldo = precio pactado − pagos válidos.** Se calcula, no se guarda, y nunca es negativo.
 - Un pago no se borra: el administrador lo anula con motivo y queda en el historial.
 - **Concurrencia:** reservar y vender usan una transacción con
