@@ -66,6 +66,37 @@ describe('ConfiguracionServicio', () => {
       // Assert
       expect(nueva).toEqual({ ...CONFIGURACION_POR_DEFECTO, maximoCuotas: 12, diasReservaSugeridos: 365 });
     });
+
+    it('guarda los porcentajes de comisión de las cuatro condiciones de pago', async () => {
+      // Arrange
+      const configuracion = repositorio();
+      const servicio = new ConfiguracionServicio(unidadDeTrabajoFalsa({ configuracion }), relojEnHoy());
+      const cambios = {
+        comisionContado: 3.5,
+        comisionCuotas: 2.25,
+        comisionCredito: 1.5,
+        comisionReserva: 10,
+      };
+      // Act
+      const nueva = await servicio.actualizar(cambios, usuarioAdmin);
+      // Assert
+      expect(configuracion.guardar).toHaveBeenCalledWith(cambios, usuarioAdmin.id, HOY);
+      expect(nueva).toMatchObject(cambios);
+    });
+
+    it('rechaza con CONFIGURACION_INVALIDA sin guardar cuando un porcentaje de comisión es negativo o supera 100', async () => {
+      // Arrange
+      const configuracion = repositorio();
+      const servicio = new ConfiguracionServicio(unidadDeTrabajoFalsa({ configuracion }), relojEnHoy());
+      // Act + Assert
+      await expect(servicio.actualizar({ comisionCredito: 101 }, usuarioAdmin)).rejects.toMatchObject({
+        codigo: 'CONFIGURACION_INVALIDA',
+      });
+      await expect(servicio.actualizar({ comisionReserva: -1 }, usuarioAdmin)).rejects.toMatchObject({
+        codigo: 'CONFIGURACION_INVALIDA',
+      });
+      expect(configuracion.guardar).not.toHaveBeenCalled();
+    });
   });
 
   describe('CONFIGURACION_FIJA', () => {

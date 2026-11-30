@@ -676,23 +676,76 @@ describe('VentaServicio', () => {
       expect(repos.pagos.crear).toHaveBeenCalledWith(expect.objectContaining({ cuotaId: 10, monto: 7500, referencia: 'Cobrado al registrar la venta' }));
     });
 
-    it.each([
-      ['CONTADO', 3],
-      ['FINANCIADO', 2],
-    ] as const)('congela el %% de comisión de la modalidad %s y no guarda entidad aunque se envíe', async (modalidad, porcentaje) => {
+    it('congela el % de comisión de CONTADO y no guarda entidad financiera aunque se envíe', async () => {
+      // Arrange
+      const repos = reposParaVenderLoteReservado(reservaConAnticipo(7500), vistaVenta({ reservaId: 20 }));
+      const servicio = new VentaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy(), configuracionConComisiones);
+      // Act
+      await servicio.registrar(
+        { loteId: 5, clienteId: 7, modalidad: 'CONTADO', entidadFinanciera: 'Banco Unión' },
+        usuarioAsesor,
+      );
+      // Assert
+      expect(repos.ventas.crear).toHaveBeenCalledWith(
+        expect.objectContaining({ modalidad: 'CONTADO', entidadFinanciera: '', porcentajeComision: 3 }),
+        expect.any(Array),
+      );
+    });
+
+    it('congela el % de comisión de FINANCIADO y no guarda entidad financiera aunque se envíe', async () => {
       // Arrange
       const repos = reposParaVenderLoteReservado(reservaConAnticipo(7500), ventaFinanciada(15000));
       const servicio = new VentaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy(), configuracionConComisiones);
       // Act
       await servicio.registrar(
-        { loteId: 5, clienteId: 7, modalidad, cuotaInicial: 15000, numeroCuotas: 2, entidadFinanciera: 'Banco Unión' },
+        { loteId: 5, clienteId: 7, modalidad: 'FINANCIADO', cuotaInicial: 15000, numeroCuotas: 2, entidadFinanciera: 'Banco Unión' },
         usuarioAsesor,
       );
       // Assert
       expect(repos.ventas.crear).toHaveBeenCalledWith(
-        expect.objectContaining({ modalidad, entidadFinanciera: '', porcentajeComision: porcentaje }),
+        expect.objectContaining({ modalidad: 'FINANCIADO', entidadFinanciera: '', porcentajeComision: 2 }),
         expect.any(Array),
       );
+    });
+
+    it('registra venta directa con CREDITO_BANCARIO sin cuota inicial: genera solo el desembolso y no registra pagos al firmar', async () => {
+      // Arrange
+      const creditoSinInicial = vistaVenta({
+        reservaId: null,
+        modalidad: 'CREDITO_BANCARIO',
+        cuotas: [{ id: 11, numero: 1, concepto: 'Desembolso del crédito', monto: 75000, fechaVencimiento: '2026-04-15' }],
+        pagos: [],
+      });
+      const repos = {
+        lotes: {
+          buscarPorId: vi.fn().mockResolvedValue({ id: 5, proyectoId: 1, codigo: 'A-01', estado: 'DISPONIBLE', precio: 75000 }),
+          cambiarEstadoSi: vi.fn().mockResolvedValue(true),
+        },
+        clientes: { buscarPorId: vi.fn().mockResolvedValue({ id: 7 }) },
+        proyectos: { buscarPorId: vi.fn().mockResolvedValue({ id: 1, estado: 'PUBLICADO' }) },
+        reservas: { buscarActivaPorLote: vi.fn().mockResolvedValue(null), finalizar: vi.fn() },
+        ventas: { crear: vi.fn().mockResolvedValue(creditoSinInicial), buscarPorId: vi.fn().mockResolvedValue(creditoSinInicial) },
+        pagos: { crear: vi.fn() },
+      };
+      const servicio = new VentaServicio(unidadDeTrabajoFalsa(repos), relojEnHoy(), configuracionConComisiones);
+      // Act
+      await servicio.registrar(
+        { loteId: 5, clienteId: 7, modalidad: 'CREDITO_BANCARIO', cuotaInicial: 0, entidadFinanciera: 'Banco Mercantil' },
+        usuarioAsesor,
+      );
+      // Assert
+      expect(repos.ventas.crear).toHaveBeenCalledWith(
+        expect.objectContaining({
+          modalidad: 'CREDITO_BANCARIO',
+          reservaId: null,
+          cuotaInicial: 0,
+          numeroCuotas: 1,
+          entidadFinanciera: 'Banco Mercantil',
+          porcentajeComision: 1.5,
+        }),
+        [expect.objectContaining({ numero: 1, concepto: 'Desembolso del crédito', monto: 75000 })],
+      );
+      expect(repos.pagos.crear).not.toHaveBeenCalled();
     });
 
     it('guarda 0 % de comisión cuando el administrador no configuró comisiones', async () => {

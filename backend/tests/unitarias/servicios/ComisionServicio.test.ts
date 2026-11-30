@@ -163,5 +163,62 @@ describe('ComisionServicio', () => {
       expect(pagina.totalPaginas).toBe(2);
       expect(pagina.resumen.total).toBe(7020);
     });
+
+    it('marca como GANADA la comisión del crédito financiado cuando se registra el desembolso', async () => {
+      // Arrange
+      const creditoSaldado = ventaVista({
+        modalidad: 'CREDITO_BANCARIO',
+        precioPactado: 75000,
+        porcentajeComision: 1.5,
+        entidadFinanciera: 'Banco Unión',
+        cuotas: [
+          { id: 1, numero: 0, concepto: 'Cuota inicial', monto: 15000, fechaVencimiento: '2026-03-10' },
+          { id: 2, numero: 1, concepto: 'Desembolso del crédito', monto: 60000, fechaVencimiento: '2026-04-10' },
+        ],
+        pagos: [
+          { cuotaId: 1, monto: 15000, estado: 'VALIDO' },
+          { cuotaId: 2, monto: 60000, estado: 'VALIDO' },
+        ],
+      });
+      const { servicio } = armarServicio([creditoSaldado], []);
+      // Act
+      const { elementos, resumen } = await servicio.listarPagina({}, PRIMERA_PAGINA, usuarioAdmin);
+      // Assert
+      expect(elementos[0]).toMatchObject({ total: 1125, ganada: 1125, pendiente: 0, estado: 'GANADA' });
+      expect(resumen).toEqual({ total: 1125, ganada: 1125, pendiente: 0 });
+    });
+
+    it('marca como ANULADA la comisión de una venta anulada y la excluye de los totales', async () => {
+      // Arrange
+      const anulada = ventaVista({ id: 31, estado: 'ANULADA', precioPactado: 78000, porcentajeComision: 3 }, 78000);
+      const vigente = ventaVista({ id: 32, estado: 'VIGENTE', precioPactado: 50000, porcentajeComision: 2 }, 50000);
+      const { servicio } = armarServicio([anulada, vigente], []);
+      // Act
+      const { elementos, resumen } = await servicio.listarPagina({}, PRIMERA_PAGINA, usuarioAdmin);
+      // Assert
+      expect(elementos.find((c) => c.id === 'venta-31')).toMatchObject({
+        total: 2340,
+        ganada: 0,
+        pendiente: 0,
+        estado: 'ANULADA',
+      });
+      expect(resumen).toEqual({ total: 1000, ganada: 1000, pendiente: 0 });
+    });
+
+    it('conserva la comisión ganada de reservas canceladas, vencidas o convertidas en venta', async () => {
+      // Arrange
+      const reservas = [
+        reservaVista({ id: 5, estado: 'CANCELADA', anticipo: 7000, porcentajeComision: 10 }),
+        reservaVista({ id: 6, estado: 'VENCIDA', anticipo: 6000, porcentajeComision: 10 }),
+        reservaVista({ id: 7, estado: 'CONVERTIDA', anticipo: 8000, porcentajeComision: 10 }),
+      ];
+      const { servicio } = armarServicio([], reservas);
+      // Act
+      const { elementos, resumen } = await servicio.listarPagina({ condicion: 'RESERVA' }, PRIMERA_PAGINA, usuarioAdmin);
+      // Assert
+      expect(elementos).toHaveLength(3);
+      expect(elementos.every((c) => c.estado === 'GANADA')).toBe(true);
+      expect(resumen).toEqual({ total: 2100, ganada: 2100, pendiente: 0 });
+    });
   });
 });
