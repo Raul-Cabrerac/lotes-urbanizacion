@@ -36,22 +36,22 @@
 
   /* Tonos: texto, fondo y línea. El color fuerte de cada estado está en utilidades/estados.ts
      (lo usa también Google Maps) y llega como --color-estado. */
-  --verde: #2f8a55; /* barra de progreso del pago */
-  --verde-texto: #1e5c38;
-  --verde-fondo: #e7f2eb;
-  --verde-linea: #c3dfcd;
-  --ambar-texto: #7f5500;
-  --ambar-fondo: #fbf0d9;
-  --ambar-linea: #efd49a;
-  --rojo-texto: #9b2c27;
-  --rojo-fondo: #fae8e6;
-  --rojo-linea: #f0c4c0;
-  --gris-texto: #4b504a;
-  --gris-fondo: #eceeea;
-  --gris-linea: #d7d9d4;
-  --azul-texto: #1e40af;
-  --azul-fondo: #e9effc;
-  --azul-linea: #b9c9f2;
+  --verde: #22c55e; /* barra de progreso del pago, alineado con COLOR_TONO.verde */
+  --verde-texto: #15803d;
+  --verde-fondo: #dcfce7;
+  --verde-linea: #bbf7d0;
+  --ambar-texto: #854d0e;
+  --ambar-fondo: #fef9c3;
+  --ambar-linea: #fde047;
+  --rojo-texto: #b91c1c;
+  --rojo-fondo: #fee2e2;
+  --rojo-linea: #fecaca;
+  --gris-texto: #4b5563;
+  --gris-fondo: #f3f4f6;
+  --gris-linea: #d1d5db;
+  --azul-texto: #1d4ed8;
+  --azul-fondo: #dbeafe;
+  --azul-linea: #bfdbfe;
 
   /* Forma */
   --radio-s: 6px;

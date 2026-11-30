@@ -36,7 +36,7 @@ const COLOR_TONO: Record<Tono, string> = {
   azul: '#3b82f6',
 };
 
-interface AspectoEstado {
+export interface AspectoEstado {
   tono: Tono;
   /** Color para Google Maps y para `--color-estado`. */
   color: string;
@@ -59,7 +59,7 @@ export const ASPECTO_ESTADO: Record<Estado, AspectoEstado> = {
   // Proyecto
   BORRADOR: aspecto('gris', 'Borrador', 'Borradores'),
   PUBLICADO: aspecto('verde', 'Publicado', 'Publicados'),
-  // Reserva (VENCIDA también es un estado de la cuota)
+  // Reserva
   ACTIVA: aspecto('ambar', 'Activa', 'Activas'),
   CANCELADA: aspecto('rojo', 'Cancelada', 'Canceladas'),
   VENCIDA: aspecto('gris', 'Vencida', 'Vencidas'),
@@ -67,7 +67,7 @@ export const ASPECTO_ESTADO: Record<Estado, AspectoEstado> = {
   // Venta
   VIGENTE: aspecto('verde', 'Vigente', 'Vigentes'),
   ANULADA: aspecto('gris', 'Anulada', 'Anuladas'),
-  // Cuota
+  // Cuota (para cuota VENCIDA usar ASPECTO_ESTADO_CUOTA, que la muestra en rojo como alerta)
   PENDIENTE: aspecto('ambar', 'Pendiente', 'Pendientes'),
   PAGADA: aspecto('verde', 'Pagada', 'Pagadas'),
   // Pago
@@ -78,9 +78,16 @@ export const ASPECTO_ESTADO: Record<Estado, AspectoEstado> = {
   GANADA: aspecto('verde', 'Ganada', 'Ganadas'),
 };
 
+/** Aspecto propio de los estados de cuota: una cuota VENCIDA es alerta roja, a diferencia de la reserva vencida (gris). */
+export const ASPECTO_ESTADO_CUOTA: Record<EstadoCuota, AspectoEstado> = {
+  PENDIENTE: ASPECTO_ESTADO.PENDIENTE,
+  PAGADA: ASPECTO_ESTADO.PAGADA,
+  VENCIDA: aspecto('rojo', 'Vencida', 'Vencidas'),
+};
+
 /** El color del estado en la variable `--color-estado`, para el `style` de un elemento. */
-export function estiloEstado(estado: Estado): CSSProperties {
-  return { '--color-estado': ASPECTO_ESTADO[estado].color } as CSSProperties;
+export function estiloEstado(estado: Estado, aspectoPersonalizado?: AspectoEstado): CSSProperties {
+  return { '--color-estado': (aspectoPersonalizado ?? ASPECTO_ESTADO[estado]).color } as CSSProperties;
 }
 
 /** Borde del lote seleccionado y trazo del polígono que se dibuja (el mismo azul que --seleccion). */

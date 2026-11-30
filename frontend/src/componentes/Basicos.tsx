@@ -1,18 +1,18 @@
 /** Componentes pequeños reutilizables. */
 import type { InputHTMLAttributes, ReactNode } from 'react';
-import { ASPECTO_ESTADO, estiloEstado, type Estado } from '../utilidades/estados';
+import { ASPECTO_ESTADO, estiloEstado, type AspectoEstado, type Estado } from '../utilidades/estados';
 import { Icono } from './Icono';
 
 /**
  * Estado con su color. El texto queda en el DOM tal cual el enum ('DISPONIBLE': las pruebas lo
  * leen así) y estilos.css lo muestra como 'Disponible'.
  */
-export function Insignia({ estado, testid }: { estado: Estado; testid?: string }) {
-  const { tono } = ASPECTO_ESTADO[estado];
+export function Insignia({ estado, testid, aspecto }: { estado: Estado; testid?: string; aspecto?: AspectoEstado }) {
+  const { tono } = aspecto ?? ASPECTO_ESTADO[estado];
   return (
     <span
       className={`insignia insignia-${tono}`}
-      style={estiloEstado(estado)}
+      style={estiloEstado(estado, aspecto)}
       data-testid={testid}
       data-estado={estado}
     >

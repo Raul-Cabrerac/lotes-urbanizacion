@@ -11,10 +11,10 @@ import type { DocumentoKml, EscritorKml, LoteKml } from '../../aplicacion/puerto
 
 /** Colores del mapa (frontend/src/utilidades/estados.ts) en el formato de KML: aabbggrr. */
 const COLOR_ESTADO: Record<EstadoLote, string> = {
-  DISPONIBLE: '558a2f', // #2f8a55
-  RESERVADO: '1ba2e0', // #e0a21b
-  VENDIDO: '474acf', // #cf4a47
-  BLOQUEADO: '7f8680', // #80867f
+  DISPONIBLE: '5ec522', // #22c55e
+  RESERVADO: '08b3ea', // #eab308
+  VENDIDO: '4444ef', // #ef4444
+  BLOQUEADO: 'afa39c', // #9ca3af
 };
 /** Relleno semitransparente, borde opaco. */
 const OPACIDAD_RELLENO = '99';
@@ -43,23 +43,25 @@ export class EscritorKmlXml implements EscritorKml {
 }
 
 function placemarkLote(lote: LoteKml): string {
+  const xmlPoligono = poligono(lote.geometria);
   return [
     '<Placemark>',
     `<name>${escapar(lote.codigo)}</name>`,
     `<styleUrl>#estado-${lote.estado}</styleUrl>`,
     datosExtendidos(lote.propiedades),
-    poligono(lote.geometria),
+    ...(xmlPoligono ? [xmlPoligono] : []),
     '</Placemark>',
   ].join('\n');
 }
 
 function placemarkLimite(limite: PoligonoGeoJSON): string {
+  const xmlPoligono = poligono(limite);
   return [
     '<Placemark>',
     '<name>Límite del proyecto</name>',
     '<styleUrl>#limite</styleUrl>',
     datosExtendidos({ tipo: 'limite' }),
-    poligono(limite),
+    ...(xmlPoligono ? [xmlPoligono] : []),
     '</Placemark>',
   ].join('\n');
 }
@@ -71,10 +73,15 @@ function datosExtendidos(propiedades: Record<string, string>): string {
   return ['<ExtendedData>', ...datos, '</ExtendedData>'].join('\n');
 }
 
-/** Contorno exterior; el anillo ya viene cerrado (normalizarPoligono repite el primer vértice). */
-function poligono(geometria: PoligonoGeoJSON): string {
-  const [anillo = []] = geometria.coordinates;
-  const coordenadas = anillo.map(([lng, lat]) => `${lng},${lat},0`).join(' ');
+/** Contorno exterior; cierra el anillo si el primer y último punto difieren. */
+function poligono(geometria: PoligonoGeoJSON | null | undefined): string {
+  const anillo = geometria?.coordinates?.[0];
+  if (!Array.isArray(anillo) || anillo.length < 3) return '';
+  const primero = anillo[0];
+  const ultimo = anillo[anillo.length - 1];
+  const cerrado =
+    primero[0] === ultimo[0] && primero[1] === ultimo[1] ? anillo : [...anillo, primero];
+  const coordenadas = cerrado.map(([lng, lat]) => `${lng},${lat},0`).join(' ');
   return `<Polygon><outerBoundaryIs><LinearRing><coordinates>${coordenadas}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
 }
 

@@ -7,6 +7,7 @@ import {
 } from '../../../src/aplicacion/servicios/ExportacionKmlServicio';
 import { ProyectoServicio } from '../../../src/aplicacion/servicios/ProyectoServicio';
 import type { Lote } from '../../../src/dominio/tipos';
+import { EscritorKmlXml } from '../../../src/infraestructura/kml/EscritorKmlXml';
 import { GEOMETRIA_LOTE, unidadDeTrabajoFalsa, usuarioAdmin, usuarioAsesor } from '../../apoyo/dobles';
 
 const lote = (cambios: Partial<Lote> = {}): Lote => ({
@@ -80,6 +81,74 @@ describe('ExportacionKmlServicio', () => {
       // Act + Assert
       await expect(servicio.exportar(1, usuarioAsesor)).rejects.toMatchObject({ codigo: 'NO_ENCONTRADO' });
       expect(escritor.escribir).not.toHaveBeenCalled();
+    });
+
+    it('lanza NO_ENCONTRADO y no escribe nada cuando el proyecto no existe', async () => {
+      // Arrange
+      const repos = {
+        proyectos: { buscarPorId: vi.fn().mockResolvedValue(null) },
+        lotes: { listarPorProyecto: vi.fn() },
+      };
+      const uow = unidadDeTrabajoFalsa(repos);
+      const escritor = { escribir: vi.fn() };
+      const servicio = new ExportacionKmlServicio(uow, new ProyectoServicio(uow), escritor);
+      // Act + Assert
+      await expect(servicio.exportar(999, usuarioAdmin)).rejects.toMatchObject({ codigo: 'NO_ENCONTRADO' });
+      expect(repos.lotes.listarPorProyecto).not.toHaveBeenCalled();
+      expect(escritor.escribir).not.toHaveBeenCalled();
+    });
+
+    it('exporta correctamente un proyecto sin perímetro (limite null) y sin lotes', async () => {
+      // Arrange
+      const sinLimite = { ...proyecto('PUBLICADO'), limite: null, descripcion: '' };
+      const repos = {
+        proyectos: { buscarPorId: vi.fn().mockResolvedValue(sinLimite) },
+        lotes: { listarPorProyecto: vi.fn().mockResolvedValue([]) },
+      };
+      const uow = unidadDeTrabajoFalsa(repos);
+      const servicio = new ExportacionKmlServicio(uow, new ProyectoServicio(uow), new EscritorKmlXml());
+      // Act
+      const archivo = await servicio.exportar(1, usuarioAsesor);
+      // Assert
+      expect(archivo.contenido).toContain('xmlns="http://www.opengis.net/kml/2.2"');
+      expect(archivo.contenido).not.toContain('tipo=limite');
+      expect(archivo.contenido).not.toContain('<Placemark>');
+    });
+
+    it('genera KML 2.2 válido con los colores actuales, escapa XML y tolera geometría incompleta', async () => {
+      // Arrange
+      const proyectoEspecial = {
+        ...proyecto('PUBLICADO'),
+        nombre: 'Urb. "Sol & Luna" <Norte>',
+        descripcion: 'Fase 1 & 2',
+      };
+      const lotes = [
+        lote({ codigo: 'A-01', estado: 'DISPONIBLE' }),
+        lote({
+          id: 2,
+          codigo: 'A-02',
+          estado: 'RESERVADO',
+          geometria: { type: 'Polygon', coordinates: [] },
+        }),
+      ];
+      const repos = {
+        proyectos: { buscarPorId: vi.fn().mockResolvedValue(proyectoEspecial) },
+        lotes: { listarPorProyecto: vi.fn().mockResolvedValue(lotes) },
+      };
+      const uow = unidadDeTrabajoFalsa(repos);
+      const servicio = new ExportacionKmlServicio(uow, new ProyectoServicio(uow), new EscritorKmlXml());
+      // Act
+      const archivo = await servicio.exportar(1, usuarioAsesor);
+      // Assert
+      expect(archivo.contenido).toContain('<name>Urb. &quot;Sol &amp; Luna&quot; &lt;Norte&gt;</name>');
+      expect(archivo.contenido).toContain('<color>ff5ec522</color>');
+      expect(archivo.contenido).toContain('<color>995ec522</color>');
+      expect(archivo.contenido).toContain('<color>ff08b3ea</color>');
+      expect(archivo.contenido).toContain('<color>ff4444ef</color>');
+      expect(archivo.contenido).toContain('<color>ffafa39c</color>');
+      expect(archivo.contenido).toContain('<styleUrl>#estado-DISPONIBLE</styleUrl>');
+      expect(archivo.contenido).toContain('<Polygon><outerBoundaryIs><LinearRing><coordinates>');
+      expect(archivo.contenido).toContain('<name>A-02</name>');
     });
   });
 

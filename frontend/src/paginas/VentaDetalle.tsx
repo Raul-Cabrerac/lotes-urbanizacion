@@ -11,7 +11,7 @@ import { Icono } from '../componentes/Icono';
 import { MapaLotes } from '../componentes/mapa/MapaLotes';
 import { ModalConfirmar } from '../componentes/ModalConfirmar';
 import { Tabla } from '../componentes/Tabla';
-import { ETIQUETA_MODALIDAD } from '../utilidades/estados';
+import { ASPECTO_ESTADO_CUOTA, ETIQUETA_MODALIDAD } from '../utilidades/estados';
 import { bs, fecha, fechaHora, m2, plural } from '../utilidades/formato';
 import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useDatos } from '../utilidades/useDatos';
@@ -137,7 +137,10 @@ export function VentaDetalle() {
             { titulo: 'Monto', clase: 'numero', celda: (c) => bs(c.monto) },
             { titulo: 'Pagado', clase: 'numero', celda: (c) => bs(c.montoPagado) },
             { titulo: 'Pendiente', clase: 'numero', celda: (c) => bs(c.montoPendiente) },
-            { titulo: 'Estado', celda: (c) => <Insignia estado={c.estado} testid={`cuota-${c.numero}-estado`} /> },
+            {
+              titulo: 'Estado',
+              celda: (c) => <Insignia estado={c.estado} aspecto={ASPECTO_ESTADO_CUOTA[c.estado]} testid={`cuota-${c.numero}-estado`} />,
+            },
             {
               titulo: '',
               clase: 'numero',
