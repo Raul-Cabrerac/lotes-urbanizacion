@@ -9,6 +9,7 @@ import type { Repositorios } from '../../../aplicacion/puertos';
 import type { EjecutorSql } from '../baseDeDatos';
 import { crearConsultas } from './consultas';
 import { crearRepositorioClientes } from './RepositorioClientesSql';
+import { crearRepositorioConfiguracion } from './RepositorioConfiguracionSql';
 import { crearRepositorioLotes } from './RepositorioLotesSql';
 import { crearRepositorioPagos } from './RepositorioPagosSql';
 import { crearRepositorioProyectos } from './RepositorioProyectosSql';
@@ -19,6 +20,7 @@ import { crearRepositorioVentas } from './RepositorioVentasSql';
 export function crearRepositorios(sql: EjecutorSql): Repositorios {
   const bd = crearConsultas(sql);
   return {
+    configuracion: crearRepositorioConfiguracion(bd),
     proyectos: crearRepositorioProyectos(bd),
     lotes: crearRepositorioLotes(bd),
     clientes: crearRepositorioClientes(bd),

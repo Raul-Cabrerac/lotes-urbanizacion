@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { inicioSegunRol, useSesion, useUsuarioActual } from '../auth/Sesion';
 import { PANTALLAS } from '../rutas';
+import { useConexionEnVivo, useEstadoEnVivo } from '../utilidades/useCambiosEnVivo';
 import { NOMBRE_ROL } from '../utilidades/estados';
 import { Icono, Marca } from './Icono';
 
@@ -63,8 +64,13 @@ function useMenuPlegable() {
   return { cabecera, fila, lista, cerrarSiPlegado };
 }
 
+/** Texto del indicador de la conexión en vivo (docs/DECISIONES.md §22). */
+const TEXTO_EN_VIVO = { conectado: 'En vivo', conectando: 'Conectando…', desconectado: 'Sin conexión en vivo' } as const;
+
 /** Estructura común: barra superior con el menú según el rol y el contenido de la página. */
 export function Layout() {
+  useConexionEnVivo();
+  const enVivo = useEstadoEnVivo();
   const { puede, cerrarSesion } = useSesion();
   const usuario = useUsuarioActual();
   const navegar = useNavigate();
@@ -97,7 +103,7 @@ export function Layout() {
               <span>Menú</span>
             </button>
             <ul className="menu-lista" id="menu-principal" ref={lista}>
-              {MENU.filter((item) => puede(item.permiso)).map((item) => (
+              {MENU.filter((item) => puede(item.permiso) && !(item.salvoCon && puede(item.salvoCon))).map((item) => (
                 <li key={item.ruta}>
                   <NavLink to={item.ruta} onClick={cerrarSiPlegado} data-testid={item.testid}>
                     {item.texto}
@@ -107,6 +113,15 @@ export function Layout() {
             </ul>
           </nav>
           <div className="usuario-actual">
+            <span
+              className="en-vivo pequeno"
+              data-estado={enVivo}
+              title="Los cambios de otros usuarios aparecen solos en pantalla."
+              data-testid="en-vivo"
+            >
+              <span className="en-vivo-punto" aria-hidden="true" />
+              {TEXTO_EN_VIVO[enVivo]}
+            </span>
             <div className="usuario-datos">
               <strong data-testid="usuario-nombre">{usuario.nombre}</strong>
               <span data-testid="usuario-rol">{NOMBRE_ROL[usuario.rol]}</span>

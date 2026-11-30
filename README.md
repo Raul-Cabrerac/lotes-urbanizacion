@@ -74,9 +74,9 @@ probar la reserva duplicada.
 | Visualización de lotes y detalle desde el mapa | Polígonos de colores; clic en un lote abre su detalle (cargado bajo demanda) |
 | Superficie, dimensiones y precio | Se calculan del polígono y se pueden ajustar |
 | Estados y filtro por estado | DISPONIBLE verde, RESERVADO ámbar, VENDIDO rojo, BLOQUEADO gris; contadores y filtros |
-| Clientes, reserva y prevención de reserva duplicada | *Reservar* desde el lote, con "+ Nuevo cliente"; la segunda reserva simultánea se rechaza |
+| Clientes, reserva y prevención de reserva duplicada | *Reservar* desde el lote, con "+ Nuevo cliente" y un anticipo; la segunda reserva simultánea se rechaza |
 | Cancelación, vencimiento y liberación | *Cancelar reserva*; las vencidas se liberan solas |
-| Venta, precio pactado y cambio a VENDIDO | *Vender* al contado o con crédito financiado; el precio pactado queda congelado |
+| Venta, precio pactado y cambio a VENDIDO | *Vender* al contado, en cuotas o con crédito financiado de una entidad; el precio pactado queda congelado |
 | Plan de pagos, cuotas, pagos, total pagado, saldo e historial | *Ventas y pagos → plan de pagos*; anular pago con motivo (admin) |
 | Consulta de operaciones del cliente | Portal *Mis lotes*, con su lote en el mapa |
 | Control de acceso por roles | Menú y botones según el rol; la API responde 401 o 403 |
@@ -122,14 +122,15 @@ lotes-urbanizacion/
 ├── backend/
 │   ├── src/
 │   │   ├── dominio/          reglas de negocio puras: lote, reserva, planPagos, venta, dinero,
-│   │   │                     fechas, geometria, permisos, errores, transiciones (máquinas de estado)
+│   │   │                     fechas, geometria, superposicion, permisos, errores, transiciones
+│   │   │                     (máquinas de estado)
 │   │   ├── aplicacion/
 │   │   │   ├── puertos.ts    interfaces (Reloj, Hasher, LectorKml, UnidadDeTrabajo...)
 │   │   │   ├── repositorios.ts  interfaces de los repositorios y vistas de lectura
 │   │   │   └── servicios/    ReservaServicio, VentaServicio, PagoServicio, ImportacionKmlServicio...
 │   │   ├── infraestructura/
 │   │   │   ├── bd/           conexión (Neon o en memoria), migraciones, repositorios SQL, vaciado
-│   │   │   ├── kml/          lector de archivos KML
+│   │   │   ├── kml/          lector y escritor de archivos KML
 │   │   │   ├── seguridad.ts  bcrypt y JWT
 │   │   │   └── reloj.ts      RelojSistema y RelojFijo
 │   │   ├── http/             rutas, validación con zod, autenticación y errores
@@ -189,10 +190,23 @@ DISPONIBLE ──reservar──► RESERVADO ──vender──► VENDIDO
     └── bloquear ──► BLOQUEADO ── desbloquear ──► DISPONIBLE
 ```
 
+- Dos lotes de un mismo proyecto no ocupan el mismo terreno: pueden compartir un lado, pero no
+  superponerse (al dibujar, al editar la forma o al importar un KML).
 - Solo se reserva un lote DISPONIBLE, con precio y de un proyecto PUBLICADO.
+- Reservar exige un anticipo de al menos el 10 % del precio del lote (el administrador puede
+  cambiar ese porcentaje en Configuración). Si el lote se vende a ese cliente, el anticipo cuenta
+  como parte de lo que se cobra al firmar.
 - Se vende un lote DISPONIBLE, o uno RESERVADO solo al cliente de la reserva.
 - El precio pactado se guarda en la venta: si cambia el precio del lote, la venta no cambia.
-- Financiado: cuota inicial + N cuotas mensuales; los centavos sobrantes van en la última cuota.
+- En cuotas (`FINANCIADO`): cuota inicial + N cuotas mensuales; los centavos sobrantes van en la
+  última cuota.
+- Crédito financiado (`CREDITO_BANCARIO`): cuota inicial del cliente + un desembolso de la entidad
+  financiera (banco o cooperativa) por el resto; el saldo llega a 0 cuando se registra el pago de
+  la entidad.
+- Comisión del asesor: un % por condición de pago (contado, cuotas, crédito y reserva) que fija el
+  administrador en Configuración (0 por defecto) y que queda fijo al vender o reservar. Contado y
+  crédito se ganan al quedar saldada la venta; en cuotas, en proporción a lo cobrado; la reserva,
+  al reservar, sobre el anticipo (docs/DECISIONES.md §24).
 - **Saldo = precio pactado − pagos válidos.** Se calcula, no se guarda, y nunca es negativo.
 - Un pago no se borra: el administrador lo anula con motivo y queda en el historial.
 - **Concurrencia:** reservar y vender usan una transacción con

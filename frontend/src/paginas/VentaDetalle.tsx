@@ -13,6 +13,7 @@ import { ModalConfirmar } from '../componentes/ModalConfirmar';
 import { Tabla } from '../componentes/Tabla';
 import { ETIQUETA_MODALIDAD } from '../utilidades/estados';
 import { bs, fecha, fechaHora, m2, plural } from '../utilidades/formato';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useDatos } from '../utilidades/useDatos';
 import { ModalPago } from './ModalPago';
 
@@ -25,6 +26,7 @@ export function VentaDetalle() {
   const [pagando, setPagando] = useState<Cuota | null>(null);
   const [anulandoPago, setAnulandoPago] = useState<Pago | null>(null);
   const [anulandoVenta, setAnulandoVenta] = useState(false);
+  useCambiosEnVivo(['ventas', 'pagos'], recargar, pagando !== null || anulandoPago !== null || anulandoVenta);
 
   if (estadoError === 403) return <AccesoDenegado />; // p. ej. un cliente que abre la venta de otro
   if (error) return <div className="pagina"><MensajeError mensaje={error} /></div>;
@@ -93,9 +95,18 @@ export function VentaDetalle() {
             <div className="texto-suave pequeno">CI/NIT {venta.cliente.documento}</div>
           </Dato>
           <Dato etiqueta="Asesor">{venta.asesor.nombre}</Dato>
-          <Dato etiqueta="Modalidad">{ETIQUETA_MODALIDAD[venta.modalidad]}</Dato>
-          <Dato etiqueta="Cuota inicial">{venta.modalidad === 'FINANCIADO' ? bs(venta.cuotaInicial) : '—'}</Dato>
-          <Dato etiqueta="Cuotas mensuales">{venta.numeroCuotas || '—'}</Dato>
+          <Dato etiqueta="Modalidad" testid="venta-modalidad">
+            {ETIQUETA_MODALIDAD[venta.modalidad]}
+          </Dato>
+          <Dato etiqueta="Cuota inicial">{venta.modalidad === 'CONTADO' ? '—' : bs(venta.cuotaInicial)}</Dato>
+          {venta.modalidad === 'CREDITO_BANCARIO' ? (
+            <Dato etiqueta="Entidad financiera" testid="venta-entidad-financiera">
+              {venta.entidadFinanciera}
+              <div className="texto-suave pequeno">Paga el saldo en un desembolso</div>
+            </Dato>
+          ) : (
+            <Dato etiqueta="Cuotas mensuales">{venta.numeroCuotas || '—'}</Dato>
+          )}
           <Dato etiqueta="Próximo vencimiento" testid="venta-proxima">
             {vigente && resumen.proximaCuota
               ? `${fecha(resumen.proximaCuota.fechaVencimiento)} · ${bs(resumen.proximaCuota.montoPendiente)}`

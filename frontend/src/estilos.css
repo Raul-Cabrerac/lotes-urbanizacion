@@ -327,6 +327,26 @@ code {
   align-items: center;
   gap: 0.75rem;
 }
+/* Indicador de la conexión en vivo (docs/DECISIONES.md §22): verde conectado, gris sin conexión. */
+.en-vivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--tenue);
+  white-space: nowrap;
+}
+.en-vivo-punto {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--tenue);
+}
+.en-vivo[data-estado='conectado'] {
+  color: var(--verde-texto);
+}
+.en-vivo[data-estado='conectado'] .en-vivo-punto {
+  background: var(--verde);
+}
 .avatar {
   display: grid;
   place-items: center;
@@ -827,6 +847,9 @@ select:open::picker-icon {
   flex-direction: column;
   gap: 1rem;
 }
+.formulario-configuracion {
+  max-width: 40rem;
+}
 .campo {
   display: flex;
   flex-direction: column;
@@ -914,6 +937,27 @@ select:open::picker-icon {
 }
 .filtros-fila > .campo {
   flex: 0 1 16rem;
+}
+
+/* Paginación debajo de un listado: el resumen a la izquierda y los controles a la derecha. */
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 0.75rem;
+}
+.paginacion-controles,
+.paginacion-por-pagina {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.paginacion-por-pagina select {
+  inline-size: auto;
+  min-block-size: 1.875rem;
+  padding-block: 0.25rem;
 }
 
 /* ---------- Tablas ---------- */
@@ -2065,4 +2109,22 @@ progress.barra-progreso::-moz-progress-bar {
   .leyenda-color {
     forced-color-adjust: none;
   }
+}
+
+/* En la columna del mapa (20rem) la paginación de la lista de lotes va en tres líneas: el resumen,
+   «Por página» y Anterior / Página / Siguiente. */
+.panel-lateral .paginacion {
+  margin-block-start: 0;
+  gap: 0.5rem;
+}
+.panel-lateral .paginacion-controles {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  inline-size: 100%;
+}
+.panel-lateral .paginacion-por-pagina {
+  flex-basis: 100%;
+}
+.panel-lateral .paginacion-numero {
+  white-space: nowrap;
 }

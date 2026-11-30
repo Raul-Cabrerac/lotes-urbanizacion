@@ -7,6 +7,7 @@ import { Icono } from '../componentes/Icono';
 import { LeyendaEstados } from '../componentes/mapa/LeyendaEstados';
 import { MapaLotes } from '../componentes/mapa/MapaLotes';
 import { bs, fecha, m2 } from '../utilidades/formato';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useDatos } from '../utilidades/useDatos';
 
 /**
@@ -15,7 +16,8 @@ import { useDatos } from '../utilidades/useDatos';
  */
 export function MiPortal() {
   const { usuario } = useSesion();
-  const { datos, error } = useDatos(() => api.portal.misOperaciones(), []);
+  const { datos, error, recargar } = useDatos(() => api.portal.misOperaciones(), []);
+  useCambiosEnVivo(['reservas', 'ventas', 'pagos'], recargar); // p. ej. el asesor registra un pago
   const [seleccionado, setSeleccionado] = useState<number | null>(null);
 
   if (error) return <div className="pagina"><MensajeError mensaje={error} /></div>;
@@ -99,6 +101,11 @@ export function MiPortal() {
                 {r.lote.proyecto.nombre} · {m2(r.lote.superficieM2)} · {bs(r.lote.precio)}
               </div>
               <div className="pequeno">Reservado el {fecha(r.fecha)} · {r.fechaVencimiento ? `vence el ${fecha(r.fechaVencimiento)}` : 'sin vencimiento'}</div>
+              {r.anticipo > 0 && (
+                <div className="pequeno" data-testid="mi-reserva-anticipo">
+                  Anticipo pagado: {bs(r.anticipo)}
+                </div>
+              )}
             </div>
           ))}
         </div>

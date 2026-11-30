@@ -4,8 +4,10 @@
  * Los implementa infraestructura/bd/repositorios con SQL. En una prueba unitaria se reemplazan
  * por dobles de prueba (por ejemplo, un repositorio en memoria o un mock de vi.fn()).
  */
+import type { ValoresConfiguracion } from '../dominio/configuracion';
 import type { FechaISO } from '../dominio/fechas';
 import type { PoligonoGeoJSON } from '../dominio/geometria';
+import type { Pagina, Paginacion } from '../dominio/paginacion';
 import type { CuotaNueva } from '../dominio/planPagos';
 import type { Transicion } from '../dominio/transiciones';
 import type {
@@ -19,6 +21,9 @@ export interface Referencia {
   id: number;
   nombre: string;
 }
+
+/** Usuario con el cliente que tiene vinculado (los usuarios del portal). */
+export type UsuarioListado = Usuario & { cliente: Referencia | null };
 
 export interface LoteResumen {
   id: number;
@@ -76,6 +81,8 @@ export interface DatosProyecto {
 export interface RepositorioProyectos {
   /** Proyectos en alguno de esos estados, del más nuevo al más viejo. */
   listar(estados: readonly EstadoProyecto[]): Promise<Proyecto[]>;
+  /** Igual que `listar`, pero solo la página pedida y el total. */
+  listarPagina(estados: readonly EstadoProyecto[], paginacion: Paginacion): Promise<Pagina<Proyecto>>;
   buscarPorId(id: number): Promise<Proyecto | null>;
   /** SELECT ... FOR UPDATE: bloquea la fila del proyecto hasta finalizar la transacción. */
   bloquearPorId(id: number): Promise<void>;
@@ -139,6 +146,7 @@ export interface DatosCliente {
 
 export interface RepositorioClientes {
   listar(busqueda?: string): Promise<Cliente[]>;
+  listarPagina(busqueda: string | undefined, paginacion: Paginacion): Promise<Pagina<Cliente>>;
   buscarPorId(id: number): Promise<Cliente | null>;
   buscarPorDocumento(documento: string): Promise<Cliente | null>;
   crear(datos: DatosCliente): Promise<Cliente>;
@@ -150,6 +158,7 @@ export interface FiltrosReservas {
   clienteId?: number;
   loteId?: number;
   proyectoId?: number;
+  asesorId?: number;
 }
 
 export interface NuevaReserva {
@@ -159,10 +168,14 @@ export interface NuevaReserva {
   fecha: Date;
   fechaVencimiento: FechaISO | null;
   observacion: string;
+  anticipo: number;
+  metodoAnticipo: MetodoPago;
+  porcentajeComision: number;
 }
 
 export interface RepositorioReservas {
   listar(filtros?: FiltrosReservas): Promise<ReservaVista[]>;
+  listarPagina(filtros: FiltrosReservas, paginacion: Paginacion): Promise<Pagina<ReservaVista>>;
   buscarPorId(id: number): Promise<ReservaVista | null>;
   buscarActivaPorLote(loteId: number): Promise<ReservaVista | null>;
   /** Reservas que todavía pueden vencer (activas y con fecha de vencimiento), ordenadas por id. */
@@ -176,6 +189,7 @@ export interface FiltrosVentas {
   proyectoId?: number;
   loteId?: number;
   estado?: EstadoVenta;
+  asesorId?: number;
 }
 
 export interface NuevaVenta {
@@ -188,10 +202,13 @@ export interface NuevaVenta {
   modalidad: ModalidadPago;
   cuotaInicial: number;
   numeroCuotas: number;
+  entidadFinanciera: string;
+  porcentajeComision: number;
 }
 
 export interface RepositorioVentas {
   listar(filtros?: FiltrosVentas): Promise<VentaVista[]>;
+  listarPagina(filtros: FiltrosVentas, paginacion: Paginacion): Promise<Pagina<VentaVista>>;
   buscarPorId(id: number): Promise<VentaVista | null>;
   /** SELECT ... FOR UPDATE: bloquea la venta (si existe) hasta que termine la transacción. */
   bloquearPorId(id: number): Promise<void>;
@@ -224,7 +241,8 @@ export interface NuevoUsuario {
 }
 
 export interface RepositorioUsuarios {
-  listar(): Promise<(Usuario & { cliente: Referencia | null })[]>;
+  listar(): Promise<UsuarioListado[]>;
+  listarPagina(paginacion: Paginacion): Promise<Pagina<UsuarioListado>>;
   buscarPorId(id: number): Promise<Usuario | null>;
   buscarPorEmail(email: string): Promise<UsuarioConCredenciales | null>;
   buscarPorClienteId(clienteId: number): Promise<Usuario | null>;
@@ -232,7 +250,15 @@ export interface RepositorioUsuarios {
   actualizar(id: number, cambios: { activo?: boolean }): Promise<Usuario>;
 }
 
+export interface RepositorioConfiguracion {
+  /** Los valores que el administrador cambió alguna vez; una clave que nunca se cambió no aparece. */
+  obtener(): Promise<ValoresConfiguracion>;
+  /** Guarda (inserta o reemplaza) los valores definidos, con quién y cuándo los cambió. */
+  guardar(valores: ValoresConfiguracion, usuarioId: number, fecha: Date): Promise<void>;
+}
+
 export interface Repositorios {
+  configuracion: RepositorioConfiguracion;
   proyectos: RepositorioProyectos;
   lotes: RepositorioLotes;
   clientes: RepositorioClientes;

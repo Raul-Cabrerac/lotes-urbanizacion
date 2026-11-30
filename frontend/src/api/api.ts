@@ -1,9 +1,22 @@
 /** Funciones para cada endpoint de la API REST. */
-import { consulta, pedir } from './http';
-import type { EstadoLote, EstadoReserva, EstadoVenta, MetodoPago, ModalidadPago, Rol } from '../dominio';
+import { consulta, descargar, pedir } from './http';
+import type {
+  CondicionComision,
+  Configuracion,
+  EstadoLote,
+  EstadoReserva,
+  EstadoVenta,
+  MetodoPago,
+  ModalidadPago,
+  Pagina,
+  Paginacion,
+  ResumenComisiones,
+  Rol,
+} from '../dominio';
 import type { Cliente, Lote, LoteDetalle, Poligono, Proyecto, ProyectoDetalle, ProyectoListado, Usuario } from './tipos';
 import type {
   ClienteDetalle,
+  Comision,
   CuotaSimulada,
   PortalCliente,
   Reporte,
@@ -55,6 +68,22 @@ interface DatosVenta {
   numeroCuotas?: number;
   fechaPrimeraCuota?: string;
   metodoPago?: MetodoPago;
+  entidadFinanciera?: string;
+}
+
+interface FiltrosComisiones {
+  asesorId?: number | '';
+  condicion?: CondicionComision | '';
+}
+
+interface FiltrosReservas {
+  estado: EstadoReserva | '';
+}
+
+interface FiltrosVentas {
+  estado?: EstadoVenta | '';
+  proyectoId?: number | '';
+  clienteId?: number | '';
 }
 
 export const api = {
@@ -66,6 +95,7 @@ export const api = {
 
   proyectos: {
     listar: () => pedir<ProyectoListado[]>('GET', '/proyectos'),
+    listarPagina: (paginacion: Paginacion) => pedir<Pagina<ProyectoListado>>('GET', `/proyectos${consulta({ ...paginacion })}`),
     obtener: (id: number) => pedir<ProyectoDetalle>('GET', `/proyectos/${id}`),
     crear: (datos: DatosProyecto) => pedir<Proyecto>('POST', '/proyectos', datos),
     actualizar: (id: number, datos: DatosProyecto) => pedir<Proyecto>('PUT', `/proyectos/${id}`, datos),
@@ -76,6 +106,7 @@ export const api = {
     crearLote: (id: number, datos: DatosLote) => pedir<Lote>('POST', `/proyectos/${id}/lotes`, datos),
     importarKml: (id: number, datos: { kml: string; precioPorDefecto?: number; manzanoPorDefecto?: string; etapaPorDefecto?: string }) =>
       pedir<ResultadoImportacion>('POST', `/proyectos/${id}/lotes/importar-kml`, datos),
+    exportarKml: (id: number) => descargar(`/proyectos/${id}/lotes/exportar-kml`),
   },
 
   lotes: {
@@ -89,21 +120,32 @@ export const api = {
 
   clientes: {
     listar: (q?: string) => pedir<Cliente[]>('GET', `/clientes${consulta({ q })}`),
+    listarPagina: (q: string, paginacion: Paginacion) =>
+      pedir<Pagina<Cliente>>('GET', `/clientes${consulta({ q, ...paginacion })}`),
     obtener: (id: number) => pedir<ClienteDetalle>('GET', `/clientes/${id}`),
     crear: (datos: DatosCliente) => pedir<Cliente>('POST', '/clientes', datos),
     actualizar: (id: number, datos: DatosCliente) => pedir<Cliente>('PUT', `/clientes/${id}`, datos),
   },
 
   reservas: {
-    listar: (filtros: { estado: EstadoReserva | '' }) => pedir<Reserva[]>('GET', `/reservas${consulta(filtros)}`),
-    crear: (datos: { loteId: number; clienteId: number; fechaVencimiento?: string | null; observacion?: string }) =>
-      pedir<Reserva>('POST', '/reservas', datos),
+    listar: (filtros: FiltrosReservas) => pedir<Reserva[]>('GET', `/reservas${consulta({ ...filtros })}`),
+    listarPagina: (filtros: FiltrosReservas, paginacion: Paginacion) =>
+      pedir<Pagina<Reserva>>('GET', `/reservas${consulta({ ...filtros, ...paginacion })}`),
+    crear: (datos: {
+      loteId: number;
+      clienteId: number;
+      fechaVencimiento?: string | null;
+      observacion?: string;
+      anticipo: number;
+      metodoAnticipo?: MetodoPago;
+    }) => pedir<Reserva>('POST', '/reservas', datos),
     cancelar: (id: number, motivo: string) => pedir<Reserva>('POST', `/reservas/${id}/cancelar`, { motivo }),
   },
 
   ventas: {
-    listar: (filtros: { estado?: EstadoVenta | ''; proyectoId?: number | ''; clienteId?: number | '' } = {}) =>
-      pedir<Venta[]>('GET', `/ventas${consulta(filtros)}`),
+    listar: (filtros: FiltrosVentas = {}) => pedir<Venta[]>('GET', `/ventas${consulta({ ...filtros })}`),
+    listarPagina: (filtros: FiltrosVentas, paginacion: Paginacion) =>
+      pedir<Pagina<Venta>>('GET', `/ventas${consulta({ ...filtros, ...paginacion })}`),
     obtener: (id: number) => pedir<Venta>('GET', `/ventas/${id}`),
     simularPlan: (datos: Omit<DatosVenta, 'loteId' | 'clienteId' | 'metodoPago'> & { precioPactado: number }) =>
       pedir<CuotaSimulada[]>('POST', '/ventas/simular-plan', datos),
@@ -119,6 +161,7 @@ export const api = {
 
   usuarios: {
     listar: () => pedir<UsuarioListado[]>('GET', '/usuarios'),
+    listarPagina: (paginacion: Paginacion) => pedir<Pagina<UsuarioListado>>('GET', `/usuarios${consulta({ ...paginacion })}`),
     crear: (datos: { nombre: string; email: string; password: string; rol: Rol; clienteId?: number | null }) =>
       pedir<UsuarioListado>('POST', '/usuarios', datos),
     cambiarActivo: (id: number, activo: boolean) => pedir<UsuarioListado>('PATCH', `/usuarios/${id}`, { activo }),
@@ -130,5 +173,15 @@ export const api = {
 
   reportes: {
     resumen: () => pedir<Reporte>('GET', '/reportes/resumen'),
+  },
+
+  comisiones: {
+    listarPagina: (filtros: FiltrosComisiones, paginacion: Paginacion) =>
+      pedir<Pagina<Comision> & { resumen: ResumenComisiones }>('GET', `/comisiones${consulta({ ...filtros, ...paginacion })}`),
+  },
+
+  configuracion: {
+    obtener: () => pedir<Configuracion>('GET', '/configuracion'),
+    actualizar: (cambios: Partial<Configuracion>) => pedir<Configuracion>('PUT', '/configuracion', cambios),
   },
 };

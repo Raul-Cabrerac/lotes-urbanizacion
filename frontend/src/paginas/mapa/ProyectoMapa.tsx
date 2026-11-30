@@ -9,12 +9,14 @@ import { useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { api, type FiltrosLotes } from '../../api/api';
 import type { LoteDetalle, Poligono } from '../../api/tipos';
-import { OPERACIONES_LOTE } from '../../dominio';
+import { OPERACIONES_LOTE, type RecursoEnVivo } from '../../dominio';
 import { useSesion } from '../../auth/Sesion';
 import { useAvisos } from '../../componentes/Avisos';
 import { Cargando, MensajeError } from '../../componentes/Basicos';
 import { LeyendaEstados } from '../../componentes/mapa/LeyendaEstados';
 import { MapaLotes, type ControlMapa } from '../../componentes/mapa/MapaLotes';
+import { guardarArchivo } from '../../utilidades/guardarArchivo';
+import { useCambiosEnVivo } from '../../utilidades/useCambiosEnVivo';
 import { useDatos } from '../../utilidades/useDatos';
 import { useOperacion } from '../../utilidades/useOperacion';
 import { useValorDiferido } from '../../utilidades/useValorDiferido';
@@ -40,7 +42,13 @@ type Interaccion =
   | { tipo: 'dialogo-proyecto'; dialogo: DialogoProyecto };
 
 const NORMAL: Interaccion = { tipo: 'normal' };
+<<<<<<< HEAD
 const FILTROS_VACIOS: FiltrosLotes = { estado: '', etapa: '', manzano: '', precioMin: '', precioMax: '' };
+=======
+/** Lo que cambia el color de un lote o los contadores del proyecto. */
+const RECURSOS_DEL_MAPA: readonly RecursoEnVivo[] = ['proyectos', 'lotes', 'reservas', 'ventas'];
+const FILTROS_VACIOS: FiltrosLotes = { estado: '', etapa: '', manzano: '' };
+>>>>>>> f3d91903a98dbb477a32a72bfcf259775730adb6
 
 /** Cómo queda el lote después de cada cambio de estado manual, para el aviso. */
 const RESULTADO_CAMBIO: Record<CambioEstadoLote, string> = { bloquear: 'bloqueado', desbloquear: 'desbloqueado' };
@@ -103,6 +111,9 @@ export function ProyectoMapa() {
 
   const refrescar = async () => { await Promise.all([proyecto.recargar(), lotes.recargar(), detalle.recargar()]); };
   const volverANormal = () => setInteraccion(NORMAL);
+  // Cambios de otros usuarios (docs/DECISIONES.md §22): el mapa, la lista y el panel del lote se
+  // actualizan solos. Mientras se dibuja, se edita una forma o hay un diálogo abierto, esperan.
+  useCambiosEnVivo(RECURSOS_DEL_MAPA, refrescar, interaccion.tipo !== 'normal');
 
   const seleccionar = (id: number | null) => {
     if (id === seleccionadoId) return;
@@ -144,6 +155,17 @@ export function ProyectoMapa() {
       const estado = OPERACIONES_LOTE[operacion].a;
       void ejecutar(() => api.lotes.cambiarEstado(lote.id, estado), `Lote ${lote.codigo}: ${RESULTADO_CAMBIO[operacion]}.`);
     },
+  };
+
+  /** Descarga el proyecto como KML para Google Earth (docs/DECISIONES.md §23). */
+  const exportarKml = async () => {
+    try {
+      const { nombre, contenido } = await api.proyectos.exportarKml(proyectoId);
+      guardarArchivo(nombre, contenido);
+      avisos.exito(`Se descargó ${nombre}.`);
+    } catch (error) {
+      avisos.error(error);
+    }
   };
 
   const formaEditada = interaccion.tipo === 'editar-forma' ? interaccion.forma : null;
@@ -194,6 +216,7 @@ export function ProyectoMapa() {
           puedeGuardarForma={formaEditada !== null}
           onModo={(dibujo) => setInteraccion({ tipo: dibujo })}
           onImportarKml={() => abrirDialogoProyecto('importar-kml')}
+          onExportarKml={exportarKml}
           onActualizar={refrescar}
           onGuardarForma={guardarForma}
           onCancelar={volverANormal}

@@ -11,6 +11,7 @@ interface Props {
   puedeGuardarForma: boolean;
   onModo: (modo: ModoDibujo) => void;
   onImportarKml: () => void;
+  onExportarKml: () => void;
   onActualizar: () => void;
   onGuardarForma: () => void;
   onCancelar: () => void;
@@ -52,6 +53,16 @@ export function BarraMapa(props: Props) {
               <span className="barra-mapa-separador" aria-hidden="true" />
             </>
           )}
+          <button
+            type="button"
+            className="boton boton-chico boton-fantasma"
+            onClick={props.onExportarKml}
+            data-testid="exportar-kml"
+            title="Descargar los lotes y el perímetro para Google Earth"
+          >
+            <Icono nombre="descargar" />
+            Exportar KML
+          </button>
           <button
             type="button"
             className="boton boton-chico boton-fantasma"

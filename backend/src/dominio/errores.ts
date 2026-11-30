@@ -29,6 +29,7 @@ export const CODIGOS_ERROR = {
   LOTE_MODIFICADO: 'conflicto',
   LOTE_CON_OPERACIONES: 'conflicto',
   CODIGO_LOTE_DUPLICADO: 'conflicto',
+  LOTE_SUPERPUESTO: 'conflicto',
   PROYECTO_YA_PUBLICADO: 'conflicto',
   PROYECTO_PUBLICADO_SIN_LOTES: 'conflicto',
   RESERVA_NO_ACTIVA: 'conflicto',
@@ -55,10 +56,15 @@ export const CODIGOS_ERROR = {
   KML_DATO_INVALIDO: 'reglaNegocio',
   KML_CON_ERRORES: 'reglaNegocio',
   FECHA_VENCIMIENTO_INVALIDA: 'reglaNegocio',
+  ANTICIPO_INVALIDO: 'reglaNegocio',
+  ANTICIPO_INSUFICIENTE: 'reglaNegocio',
+  ANTICIPO_EXCEDE_PRECIO: 'reglaNegocio',
+  ANTICIPO_EXCEDE_COBRO_AL_FIRMAR: 'reglaNegocio',
   PRECIO_PACTADO_INVALIDO: 'reglaNegocio',
   CUOTA_INICIAL_INVALIDA: 'reglaNegocio',
   NUMERO_CUOTAS_INVALIDO: 'reglaNegocio',
   FECHA_PRIMERA_CUOTA_INVALIDA: 'reglaNegocio',
+  ENTIDAD_FINANCIERA_REQUERIDA: 'reglaNegocio',
   MONTO_INVALIDO: 'reglaNegocio',
   MONTO_EXCEDE_SALDO: 'reglaNegocio',
   MONTO_EXCEDE_CUOTA: 'reglaNegocio',
@@ -68,6 +74,7 @@ export const CODIGOS_ERROR = {
   CLIENTE_NO_PERMITIDO: 'reglaNegocio',
   NO_PUEDE_DESACTIVARSE: 'reglaNegocio',
   DATO_FUERA_DE_RANGO: 'reglaNegocio',
+  CONFIGURACION_INVALIDA: 'reglaNegocio',
 } as const satisfies Record<string, TipoError>;
 
 export type CodigoError = keyof typeof CODIGOS_ERROR;

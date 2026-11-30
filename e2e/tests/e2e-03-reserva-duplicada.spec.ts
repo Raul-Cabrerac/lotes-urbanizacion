@@ -10,7 +10,8 @@ test.describe('E2E 03 · Evitar reserva duplicada', () => {
   });
 
   test('rechaza la reserva del segundo asesor cuando el primero ya reservó el lote', async ({ page, browser }) => {
-    // Arrange: cada asesor en su propio navegador, los dos con el lote C-02 DISPONIBLE en pantalla
+    // Arrange: cada asesor en su propio navegador, los dos con el formulario de reserva de C-02
+    // abierto a la vez (docs/DECISIONES.md §22: con un diálogo abierto, el mapa no se actualiza)
     const otroNavegador = await browser.newContext();
     const paginaAsesor2 = await otroNavegador.newPage();
     await iniciarSesionComo(page, 'asesor');
@@ -19,13 +20,13 @@ test.describe('E2E 03 · Evitar reserva duplicada', () => {
     await abrirProyecto(paginaAsesor2);
     await seleccionarLote(page, 'C-02');
     await seleccionarLote(paginaAsesor2, 'C-02');
+    await paginaAsesor2.getByTestId('accion-reservar').click();
+    await paginaAsesor2.getByTestId('reserva-cliente').selectOption({ label: 'Pedro Suárez Antelo (7340012)' });
     await page.getByTestId('accion-reservar').click();
     await page.getByTestId('reserva-cliente').selectOption({ label: 'Ana Lucía Rojas (5512893)' });
     await page.getByTestId('reserva-confirmar').click();
     await expect(page.getByTestId('poligono-C-02')).toHaveAttribute('data-estado', 'RESERVADO');
-    // Act: el segundo asesor todavía ve C-02 DISPONIBLE e intenta reservarlo
-    await paginaAsesor2.getByTestId('accion-reservar').click();
-    await paginaAsesor2.getByTestId('reserva-cliente').selectOption({ label: 'Pedro Suárez Antelo (7340012)' });
+    // Act: el segundo asesor confirma su formulario, abierto cuando C-02 estaba DISPONIBLE
     const respuesta = esperarRespuestaApi(paginaAsesor2, 'POST', '/api/reservas');
     await paginaAsesor2.getByTestId('reserva-confirmar').click();
     // Assert

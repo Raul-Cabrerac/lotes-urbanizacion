@@ -20,7 +20,11 @@ export type EstadoReserva = (typeof ESTADOS_RESERVA)[number];
 export const ESTADOS_VENTA = ['VIGENTE', 'ANULADA'] as const;
 export type EstadoVenta = (typeof ESTADOS_VENTA)[number];
 
-export const MODALIDADES_PAGO = ['CONTADO', 'FINANCIADO'] as const;
+/**
+ * Condición de pago de una venta: al contado, en cuotas con la empresa (FINANCIADO) o con un crédito
+ * de una entidad financiera que paga el saldo en un desembolso (CREDITO_BANCARIO, docs/DECISIONES.md §24).
+ */
+export const MODALIDADES_PAGO = ['CONTADO', 'FINANCIADO', 'CREDITO_BANCARIO'] as const;
 export type ModalidadPago = (typeof MODALIDADES_PAGO)[number];
 
 export const ESTADOS_CUOTA = ['PENDIENTE', 'PAGADA', 'VENCIDA'] as const;
@@ -90,6 +94,11 @@ export interface Reserva {
   fecha: Date;
   fechaVencimiento: FechaISO | null;
   observacion: string;
+  /** Lo que el cliente pagó para apartar el lote. Se descuenta al vender (0 en reservas antiguas). */
+  anticipo: number;
+  metodoAnticipo: MetodoPago;
+  /** % de comisión del asesor sobre el anticipo, congelado al reservar (docs/DECISIONES.md §24). */
+  porcentajeComision: number;
   estado: EstadoReserva;
   motivoFinalizacion: string | null;
   finalizadaEn: Date | null;
@@ -106,6 +115,10 @@ export interface Venta {
   modalidad: ModalidadPago;
   cuotaInicial: number;
   numeroCuotas: number;
+  /** Banco, cooperativa o mutual que paga el desembolso; vacío si no es un crédito financiado. */
+  entidadFinanciera: string;
+  /** % de comisión del asesor sobre el precio pactado, congelado al vender (docs/DECISIONES.md §24). */
+  porcentajeComision: number;
   estado: EstadoVenta;
   motivoAnulacion: string | null;
   anuladaEn: Date | null;

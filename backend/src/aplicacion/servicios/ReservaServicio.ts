@@ -1,8 +1,18 @@
 import { ErrorAplicacion, ErrorConflicto, ErrorNoEncontrado } from '../../dominio/errores';
 import type { FechaISO } from '../../dominio/fechas';
 import { OPERACIONES_LOTE, validarLoteReservable } from '../../dominio/lote';
-import { estaVencida, OPERACIONES_RESERVA, validarFechaVencimiento, validarReservaCancelable } from '../../dominio/reserva';
-import type { FiltrosReservas, Reloj, ReservaVista, UnidadDeTrabajo, UsuarioActual } from '../puertos';
+import type { Pagina, Paginacion } from '../../dominio/paginacion';
+import { METODO_PAGO_POR_DEFECTO } from '../../dominio/planPagos';
+import {
+  estaVencida,
+  OPERACIONES_RESERVA,
+  validarAnticipo,
+  validarFechaVencimiento,
+  validarReservaCancelable,
+} from '../../dominio/reserva';
+import type { MetodoPago } from '../../dominio/tipos';
+import type { FiltrosReservas, FuenteConfiguracion, Reloj, ReservaVista, UnidadDeTrabajo, UsuarioActual } from '../puertos';
+import { CONFIGURACION_FIJA } from './ConfiguracionServicio';
 import { cerrarReservaYLiberarLote, vencerReserva, vencerReservaDelLote } from './expirarReserva';
 
 export interface EntradaReserva {
@@ -10,6 +20,9 @@ export interface EntradaReserva {
   clienteId: number;
   fechaVencimiento?: FechaISO | null;
   observacion?: string;
+  /** Lo que el cliente paga para apartar el lote: obligatorio, al menos el % que fija el administrador. */
+  anticipo: number;
+  metodoAnticipo?: MetodoPago;
 }
 
 /** Reservas de lotes (consigna, secciones 5 y 7). */
@@ -17,10 +30,15 @@ export class ReservaServicio {
   constructor(
     private readonly uow: UnidadDeTrabajo,
     private readonly reloj: Reloj,
+    private readonly configuracion: FuenteConfiguracion = CONFIGURACION_FIJA,
   ) {}
 
   listar(filtros: FiltrosReservas = {}): Promise<ReservaVista[]> {
     return this.uow.repos.reservas.listar(filtros);
+  }
+
+  listarPagina(filtros: FiltrosReservas, paginacion: Paginacion): Promise<Pagina<ReservaVista>> {
+    return this.uow.repos.reservas.listarPagina(filtros, paginacion);
   }
 
   async obtener(id: number): Promise<ReservaVista> {
@@ -30,7 +48,7 @@ export class ReservaServicio {
   }
 
   /**
-   * Reserva un lote para un cliente.
+   * Reserva un lote para un cliente, que paga un anticipo para apartarlo.
    * Regla crítica: dos usuarios no pueden reservar el mismo lote a la vez.
    * Todo ocurre en una transacción y el cambio de estado del lote es un UPDATE
    * condicional (solo si sigue DISPONIBLE): si otro usuario lo reservó un
@@ -38,6 +56,7 @@ export class ReservaServicio {
    */
   async crear(entrada: EntradaReserva, usuario: UsuarioActual): Promise<ReservaVista> {
     validarFechaVencimiento(entrada.fechaVencimiento, this.reloj.hoy());
+    const { porcentajeMinimoAnticipo, comisionReserva } = await this.configuracion.obtener();
     await vencerReservaDelLote(this.uow, this.reloj, entrada.loteId);
 
     const reservaId = await this.uow.transaccion(async (repos) => {
@@ -51,6 +70,7 @@ export class ReservaServicio {
       if (!proyecto) throw new ErrorNoEncontrado('Proyecto no encontrado.');
 
       validarLoteReservable(lote, proyecto.estado);
+      validarAnticipo(entrada.anticipo, lote.precio, porcentajeMinimoAnticipo);
 
       const reservado = await repos.lotes.cambiarEstadoSi(lote.id, OPERACIONES_LOTE.reservar);
       if (!reservado) {
@@ -67,6 +87,10 @@ export class ReservaServicio {
         fecha: this.reloj.ahora(),
         fechaVencimiento: entrada.fechaVencimiento ?? null,
         observacion: entrada.observacion?.trim() ?? '',
+        anticipo: entrada.anticipo,
+        metodoAnticipo: entrada.metodoAnticipo ?? METODO_PAGO_POR_DEFECTO,
+        // Se congela el % que rige hoy (docs/DECISIONES.md §24).
+        porcentajeComision: comisionReserva,
       });
       return reserva.id;
     });

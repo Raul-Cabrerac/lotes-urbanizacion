@@ -7,15 +7,20 @@ import { Icono } from '../componentes/Icono';
 import { Tabla } from '../componentes/Tabla';
 import { ASPECTO_ESTADO } from '../utilidades/estados';
 import { bs, fechaHora } from '../utilidades/formato';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useDatos } from '../utilidades/useDatos';
 
 /** Reporte general para el administrador. */
 export function Reportes() {
   const { datos: reporte, error, cargando, recargar } = useDatos(() => api.reportes.resumen(), []);
+  useCambiosEnVivo(['lotes', 'reservas', 'ventas', 'pagos'], recargar);
 
   return (
     <div className="pagina">
       <Encabezado titulo="Reportes" subtitulo={reporte ? `Generado el ${fechaHora(reporte.generadoEn)}` : undefined}>
+        <Link className="boton" to="/comisiones" data-testid="reportes-ver-comisiones">
+          Comisiones de los asesores
+        </Link>
         <button className="boton" onClick={recargar} data-testid="reporte-actualizar">
           <Icono nombre="actualizar" />
           Actualizar
