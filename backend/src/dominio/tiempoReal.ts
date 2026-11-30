@@ -4,6 +4,8 @@
  * cambió, nunca los datos: cada pantalla los pide por la API, con sus permisos de siempre.
  */
 
+import type { Rol } from './tipos';
+
 /** Los recursos cuyos cambios se avisan: el primer tramo de su ruta (`/api/<recurso>/...`). */
 export const RECURSOS_EN_VIVO = [
   'proyectos',
@@ -43,6 +45,17 @@ export function recursoCambiado(metodo: string, ruta: string, estadoHttp: number
   const [prefijo, recurso] = camino.split('/').filter(Boolean);
   if (prefijo !== 'api') return null;
   return RECURSOS_EN_VIVO.find((r) => r === recurso) ?? null;
+}
+
+const RECURSOS_POR_ROL: Record<Rol, readonly RecursoEnVivo[]> = {
+  ADMIN: RECURSOS_EN_VIVO,
+  ASESOR: ['proyectos', 'lotes', 'clientes', 'reservas', 'ventas', 'pagos', 'configuracion'],
+  CLIENTE: ['reservas', 'ventas', 'pagos'],
+};
+
+/** Indica si un usuario con ese rol necesita recibir avisos de cambio para el recurso dado. */
+export function rolEscuchaRecurso(rol: Rol, recurso: RecursoEnVivo): boolean {
+  return RECURSOS_POR_ROL[rol].includes(recurso);
 }
 
 /**

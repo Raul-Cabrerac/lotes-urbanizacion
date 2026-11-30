@@ -24,6 +24,10 @@ export function abrirTiempoReal(servidor: Server, servicio: TiempoRealServicio):
   const wss = new WebSocketServer({ server: servidor, path: RUTA_TIEMPO_REAL, maxPayload: TAMANO_MAXIMO_MENSAJE });
   const vivos = new WeakSet<WebSocket>();
 
+  wss.on('error', (error) => {
+    console.error('[tiempo real] Error en el servidor WebSocket:', error instanceof Error ? error.message : error);
+  });
+
   wss.on('connection', (socket) => {
     const conexion: ConexionEnVivo = {
       enviar: (texto) => {
@@ -39,6 +43,11 @@ export function abrirTiempoReal(servidor: Server, servicio: TiempoRealServicio):
     }, PLAZO_AUTENTICACION_MS);
 
     socket.on('pong', () => vivos.add(socket));
+    socket.on('error', (error) => {
+      console.error('[tiempo real] Error en la conexión WebSocket:', error instanceof Error ? error.message : error);
+      clearTimeout(plazo);
+      servicio.desconectar(conexion);
+    });
     socket.on('message', (datos) => {
       servicio.recibir(conexion, datos.toString()).catch((error: unknown) => {
         console.error('[tiempo real] No se pudo autenticar la conexión:', error instanceof Error ? error.message : error);
@@ -65,6 +74,7 @@ export function abrirTiempoReal(servidor: Server, servicio: TiempoRealServicio):
 
   return () => {
     clearInterval(latido);
+    for (const socket of wss.clients) socket.terminate();
     wss.close();
   };
 }

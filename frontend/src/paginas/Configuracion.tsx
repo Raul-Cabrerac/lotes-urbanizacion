@@ -8,6 +8,7 @@ import {
   type ClaveConfiguracion,
   type Configuracion as ValoresNegocio,
 } from '../dominio';
+import { useCambiosEnVivo } from '../utilidades/useCambiosEnVivo';
 import { useDatos } from '../utilidades/useDatos';
 import { useEnvio } from '../utilidades/useEnvio';
 
@@ -30,7 +31,9 @@ function aTextos(valorDe: (clave: ClaveConfiguracion) => number): Textos {
  * arma con la tabla del dominio: un valor nuevo allí aparece aquí sin tocar esta pantalla.
  */
 export function Configuracion() {
-  const { datos, error, setDatos } = useDatos(() => api.configuracion.obtener(), []);
+  const { datos, error, setDatos, recargar } = useDatos(() => api.configuracion.obtener(), []);
+  const [editando, setEditando] = useState(false);
+  useCambiosEnVivo(['configuracion'], recargar, editando);
 
   return (
     <div className="pagina">
@@ -40,16 +43,28 @@ export function Configuracion() {
       />
       <MensajeError mensaje={error} />
       {!datos && !error && <Cargando />}
-      {datos && <FormularioConfiguracion key={JSON.stringify(datos)} inicial={datos} onGuardado={setDatos} />}
+      {datos && (
+        <FormularioConfiguracion
+          key={JSON.stringify(datos)}
+          inicial={datos}
+          onCambioPendiente={setEditando}
+          onGuardado={(guardada) => {
+            setEditando(false);
+            setDatos(guardada);
+          }}
+        />
+      )}
     </div>
   );
 }
 
 function FormularioConfiguracion({
   inicial,
+  onCambioPendiente,
   onGuardado,
 }: {
   inicial: ValoresNegocio;
+  onCambioPendiente: (pendiente: boolean) => void;
   onGuardado: (configuracion: ValoresNegocio) => void;
 }) {
   const [textos, setTextos] = useState(() => aTextos((clave) => inicial[clave]));
@@ -84,7 +99,10 @@ function FormularioConfiguracion({
               step={d.decimales === 0 ? 1 : 0.01}
               required
               value={textos[clave] ?? ''}
-              onChange={(e) => setTextos((actuales) => ({ ...actuales, [clave]: e.target.value }))}
+              onChange={(e) => {
+                onCambioPendiente(true);
+                setTextos((actuales) => ({ ...actuales, [clave]: e.target.value }));
+              }}
               data-testid={testidDeClave(clave)}
             />
           </Campo>
@@ -95,7 +113,10 @@ function FormularioConfiguracion({
         <button
           type="button"
           className="boton"
-          onClick={() => setTextos(aTextos((clave) => DEFINICION_CONFIGURACION[clave].porDefecto))}
+          onClick={() => {
+            onCambioPendiente(true);
+            setTextos(aTextos((clave) => DEFINICION_CONFIGURACION[clave].porDefecto));
+          }}
           data-testid="configuracion-restablecer"
         >
           Valores por defecto

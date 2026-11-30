@@ -61,10 +61,18 @@ export function conectarEnVivo(token: string): () => void {
     cambiarEstado('conectando');
     const actual = new WebSocket(direccion());
     socket = actual;
-    actual.onopen = () => actual.send(JSON.stringify({ tipo: 'autenticar', token }));
+    actual.onopen = () => {
+      if (!activa || socket !== actual) return;
+      actual.send(JSON.stringify({ tipo: 'autenticar', token }));
+    };
     actual.onmessage = (evento) => {
-      if (!activa) return;
-      const mensaje = JSON.parse(String(evento.data)) as MensajeEnVivo;
+      if (!activa || socket !== actual) return;
+      let mensaje: MensajeEnVivo;
+      try {
+        mensaje = JSON.parse(String(evento.data)) as MensajeEnVivo;
+      } catch {
+        return;
+      }
       if (mensaje.tipo === 'listo') {
         intentosFallidos = 0;
         cambiarEstado('conectado');
@@ -74,8 +82,13 @@ export function conectarEnVivo(token: string): () => void {
       }
       oyentes.forEach((oyente) => oyente(mensaje.recurso));
     };
+    actual.onerror = () => {
+      if (actual.readyState === WebSocket.OPEN || actual.readyState === WebSocket.CONNECTING) {
+        actual.close();
+      }
+    };
     actual.onclose = (evento) => {
-      if (!activa) return;
+      if (!activa || socket !== actual) return;
       socket = null;
       cambiarEstado('desconectado');
       if (evento.code === CIERRE_SIN_AUTENTICAR) return;
