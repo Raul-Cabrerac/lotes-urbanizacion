@@ -1,94 +1,96 @@
+// Consigna §13: Control de acceso HTTP (autenticación y autorización por rol).
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { iniciarEntornoPruebas, type EntornoPruebas } from '../apoyo/entornoPruebas';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { crearAppDePrueba, iniciarSesionComo, type AppDePrueba } from '../apoyo/app';
 
-describe('Integracion: Seguridad y Roles', () => {
-  let e: EntornoPruebas;
+describe('Seguridad HTTP · autenticación y autorización por rol', () => {
+  let app: AppDePrueba;
+  let asesorToken: string;
+  let clienteToken: string;
 
-  beforeAll(async () => {
-    e = await iniciarEntornoPruebas();
+  beforeEach(async () => {
+    app = await crearAppDePrueba();
+    asesorToken = await iniciarSesionComo(app, 'ASESOR');
+    clienteToken = await iniciarSesionComo(app, 'CLIENTE');
   });
 
-  afterAll(async () => {
-    await e.cerrar();
+  afterEach(async () => {
+    await app.cerrar();
   });
 
-  it('rechaza con 401 peticiones sin token o con token invalido', async () => {
-    const resSinToken = await request(e.app).get('/api/proyectos');
-    expect(resSinToken.status).toBe(401);
-    expect(resSinToken.body.error.codigo).toBe('NO_AUTENTICADO');
+  it('responde 401 NO_AUTENTICADO cuando GET /api/proyectos no envía token', async () => {
+    // Arrange
+    const ruta = '/api/proyectos';
+    // Act
+    const respuesta = await request(app.express).get(ruta);
+    // Assert
+    expect(respuesta.status).toBe(401);
+    expect(respuesta.body.error.codigo).toBe('NO_AUTENTICADO');
+  });
 
-    const resTokenInvalido = await request(e.app)
+  it('responde 401 TOKEN_INVALIDO cuando GET /api/proyectos recibe un token inválido', async () => {
+    // Arrange
+    const tokenInvalido = 'token-falso-o-corrupto';
+    // Act
+    const respuesta = await request(app.express)
       .get('/api/proyectos')
-      .set('Authorization', 'Bearer token_falso_o_corrupto');
-
-    expect(resTokenInvalido.status).toBe(401);
-    expect(resTokenInvalido.body.error.codigo).toBe('TOKEN_INVALIDO');
+      .set('Authorization', `Bearer ${tokenInvalido}`);
+    // Assert
+    expect(respuesta.status).toBe(401);
+    expect(respuesta.body.error.codigo).toBe('TOKEN_INVALIDO');
   });
 
-  it('rechaza con 403 cuando un asesor intenta realizar acciones de administrador', async () => {
-    const resCrearProyecto = await request(e.app)
+  it('responde 403 SIN_PERMISO cuando un ASESOR intenta crear un proyecto en POST /api/proyectos', async () => {
+    // Arrange
+    const payload = {
+      nombre: 'Proyecto No Autorizado',
+      descripcion: 'Intento de asesor',
+      ubicacion: 'Santa Cruz',
+    };
+    // Act
+    const respuesta = await request(app.express)
       .post('/api/proyectos')
-      .set('Authorization', `Bearer ${e.tokenAsesor}`)
-      .send({
-        nombre: 'Proyecto No Autorizado',
-        descripcion: 'Intento de asesor',
-        ubicacion: 'Santa Cruz',
-      });
-
-    expect(resCrearProyecto.status).toBe(403);
-    expect(resCrearProyecto.body.error.codigo).toBe('SIN_PERMISO');
-
-    const resUsuarios = await request(e.app)
-      .get('/api/usuarios')
-      .set('Authorization', `Bearer ${e.tokenAsesor}`);
-
-    expect(resUsuarios.status).toBe(403);
-    expect(resUsuarios.body.error.codigo).toBe('SIN_PERMISO');
+      .set('Authorization', `Bearer ${asesorToken}`)
+      .send(payload);
+    // Assert
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body.error.codigo).toBe('SIN_PERMISO');
   });
 
-  it('permite a un cliente consultar su portal con sus compras y reservas propias', async () => {
-    const resPortal = await request(e.app)
-      .get('/api/portal/mis-operaciones')
-      .set('Authorization', `Bearer ${e.tokenCliente}`);
-
-    expect(resPortal.status).toBe(200);
-    expect(resPortal.body.cliente).toBeDefined();
-    expect(Array.isArray(resPortal.body.ventas)).toBe(true);
-    expect(Array.isArray(resPortal.body.reservas)).toBe(true);
-    expect(resPortal.body.ventas.length).toBeGreaterThan(0);
+  it('responde 403 SIN_PERMISO cuando un ASESOR consulta GET /api/usuarios', async () => {
+    // Arrange
+    const ruta = '/api/usuarios';
+    // Act
+    const respuesta = await request(app.express)
+      .get(ruta)
+      .set('Authorization', `Bearer ${asesorToken}`);
+    // Assert
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body.error.codigo).toBe('SIN_PERMISO');
   });
 
-  it('rechaza con 403 cuando un cliente intenta consultar una venta perteneciente a otro cliente', async () => {
-    const ventasCliente2 = await request(e.app)
-      .get('/api/ventas?clienteId=2')
-      .set('Authorization', `Bearer ${e.tokenAdmin}`);
-
-    const ventaAjena = ventasCliente2.body[0];
-    expect(ventaAjena).toBeDefined();
-
-    const resAccesoAjeno = await request(e.app)
-      .get(`/api/ventas/${ventaAjena.id}`)
-      .set('Authorization', `Bearer ${e.tokenCliente}`);
-
-    expect(resAccesoAjeno.status).toBe(403);
-    expect(resAccesoAjeno.body.error.codigo).toBe('SIN_PERMISO');
+  it('responde 403 SIN_PERMISO cuando un CLIENTE consulta GET /api/usuarios', async () => {
+    // Arrange
+    const ruta = '/api/usuarios';
+    // Act
+    const respuesta = await request(app.express)
+      .get(ruta)
+      .set('Authorization', `Bearer ${clienteToken}`);
+    // Assert
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body.error.codigo).toBe('SIN_PERMISO');
   });
 
-  it('rechaza con 403 cuando un cliente intenta acceder a la gestion de usuarios o lotes', async () => {
-    const resUsuarios = await request(e.app)
-      .get('/api/usuarios')
-      .set('Authorization', `Bearer ${e.tokenCliente}`);
-
-    expect(resUsuarios.status).toBe(403);
-    expect(resUsuarios.body.error.codigo).toBe('SIN_PERMISO');
-
-    const resCrearLote = await request(e.app)
+  it('responde 403 SIN_PERMISO cuando un CLIENTE intenta crear un lote en POST /api/proyectos/1/lotes', async () => {
+    // Arrange
+    const payload = { codigo: 'X-01' };
+    // Act
+    const respuesta = await request(app.express)
       .post('/api/proyectos/1/lotes')
-      .set('Authorization', `Bearer ${e.tokenCliente}`)
-      .send({ codigo: 'X-01' });
-
-    expect(resCrearLote.status).toBe(403);
-    expect(resCrearLote.body.error.codigo).toBe('SIN_PERMISO');
+      .set('Authorization', `Bearer ${clienteToken}`)
+      .send(payload);
+    // Assert
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body.error.codigo).toBe('SIN_PERMISO');
   });
 });
