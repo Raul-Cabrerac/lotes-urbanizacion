@@ -40,7 +40,7 @@ type Interaccion =
   | { tipo: 'dialogo-proyecto'; dialogo: DialogoProyecto };
 
 const NORMAL: Interaccion = { tipo: 'normal' };
-const FILTROS_VACIOS: FiltrosLotes = { estado: '', etapa: '', manzano: '' };
+const FILTROS_VACIOS: FiltrosLotes = { estado: '', etapa: '', manzano: '', precioMin: '', precioMax: '' };
 
 /** Cómo queda el lote después de cada cambio de estado manual, para el aviso. */
 const RESULTADO_CAMBIO: Record<CambioEstadoLote, string> = { bloquear: 'bloqueado', desbloquear: 'desbloqueado' };
@@ -70,7 +70,18 @@ export function ProyectoMapa() {
   const [busqueda, setBusqueda] = useState('');
   // La búsqueda por código se aplica cuando el usuario deja de escribir.
   const q = useValorDiferido(busqueda);
-  const lotes = useDatos(() => api.proyectos.lotes(proyectoId, { ...filtros, q }), [proyectoId, filtros, q]);
+  const precioMinDiferido = useValorDiferido(filtros.precioMin);
+  const precioMaxDiferido = useValorDiferido(filtros.precioMax);
+  const lotes = useDatos(
+    () =>
+      api.proyectos.lotes(proyectoId, {
+        ...filtros,
+        q,
+        precioMin: precioMinDiferido,
+        precioMax: precioMaxDiferido,
+      }),
+    [proyectoId, filtros, q, precioMinDiferido, precioMaxDiferido],
+  );
 
   // El lote seleccionado vive en la URL (?lote=ID) para poder enlazarlo desde otras pantallas.
   const seleccionadoId = Number(parametros.get('lote')) || null;
@@ -158,7 +169,7 @@ export function ProyectoMapa() {
   if (proyecto.error) return <div className="pagina"><MensajeError mensaje={proyecto.error} /></div>;
   if (!proyecto.datos) return <Cargando />;
   const p = proyecto.datos;
-  const sinFiltros = !filtros.estado && !q && !filtros.etapa && !filtros.manzano;
+  const sinFiltros = !filtros.estado && !q && !filtros.etapa && !filtros.manzano && !filtros.precioMin && !filtros.precioMax;
 
   return (
     <div className="pagina-mapa">

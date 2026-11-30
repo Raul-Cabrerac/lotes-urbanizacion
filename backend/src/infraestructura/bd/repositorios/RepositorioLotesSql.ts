@@ -14,6 +14,8 @@ export function crearRepositorioLotes(bd: Consultas): RepositorioLotes {
         ['manzano = ?', filtros.manzano],
         ['etapa = ?', filtros.etapa],
         ['codigo ILIKE ?', busqueda ? `%${busqueda}%` : undefined],
+        ['precio >= ?', filtros.precioMin],
+        ['precio <= ?', filtros.precioMax],
       ]);
       const filas = await bd.filas<FilaLote>(
         `SELECT * FROM lotes ${where} ORDER BY etapa, manzano, codigo`,

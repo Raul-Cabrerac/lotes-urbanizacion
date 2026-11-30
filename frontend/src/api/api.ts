@@ -34,6 +34,8 @@ export interface FiltrosLotes {
   manzano?: string;
   etapa?: string;
   q?: string;
+  precioMin?: number | '';
+  precioMax?: number | '';
 }
 
 interface DatosCliente {

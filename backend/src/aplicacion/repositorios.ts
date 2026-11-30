@@ -90,6 +90,8 @@ export interface FiltrosLotes {
   manzano?: string;
   etapa?: string;
   busqueda?: string; // por código
+  precioMin?: number;
+  precioMax?: number;
 }
 
 export interface DatosLote {

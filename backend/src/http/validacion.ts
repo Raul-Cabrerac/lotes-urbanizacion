@@ -112,6 +112,8 @@ export const esquemas = {
     manzano: filtro(z.string()),
     etapa: filtro(z.string()),
     q: filtro(z.string()),
+    precioMin: filtro(z.coerce.number().min(0)),
+    precioMax: filtro(z.coerce.number().min(0)),
   }),
 
   // Un q repetido (?q=a&q=b) llega como lista: se ignora y se listan todos, como antes.

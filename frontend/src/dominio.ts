@@ -22,7 +22,7 @@ export {
 } from '../../backend/src/dominio/tipos';
 export type { Permiso } from '../../backend/src/dominio/permisos';
 export { admite } from '../../backend/src/dominio/transiciones';
-export { impedimentoComercial, operacionesDelLote, OPERACIONES_LOTE, tienePrecio } from '../../backend/src/dominio/lote';
+export { aptoParaPresupuesto, impedimentoComercial, operacionesDelLote, OPERACIONES_LOTE, tienePrecio } from '../../backend/src/dominio/lote';
 export { MIN_VERTICES } from '../../backend/src/dominio/geometria';
 export { OPERACIONES_RESERVA } from '../../backend/src/dominio/reserva';
 export { saldoPendienteDelCliente } from '../../backend/src/dominio/venta';

@@ -42,6 +42,16 @@ export function tienePrecio(precio: number): boolean {
   return comparar(precio, 0) > 0;
 }
 
+export function aptoParaPresupuesto(
+  precio: number,
+  presupuesto: { min?: number; max?: number },
+): boolean {
+  if (!tienePrecio(precio)) return false;
+  if (presupuesto.min !== undefined && comparar(precio, presupuesto.min) < 0) return false;
+  if (presupuesto.max !== undefined && comparar(precio, presupuesto.max) > 0) return false;
+  return true;
+}
+
 /**
  * Qué operaciones admite hoy un lote. La interfaz muestra sus botones con esto, y los
  * servicios validan con las mismas reglas (validarLoteReservable, validarLoteVendible...).

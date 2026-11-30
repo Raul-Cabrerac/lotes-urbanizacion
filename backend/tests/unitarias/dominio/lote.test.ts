@@ -1,6 +1,7 @@
 // Consigna §12: Reglas de estado, eliminación y precio en lotes (Incidencia #4).
 import { describe, expect, it } from 'vitest';
 import {
+  aptoParaPresupuesto,
   operacionesDelLote,
   tienePrecio,
   validarLoteEliminable,
@@ -121,6 +122,34 @@ describe('lote', () => {
       const resultado = tienePrecio(precioDelLote);
       // Assert
       expect(resultado).toBe(esperado);
+    });
+  });
+
+  describe('aptoParaPresupuesto', () => {
+    it('devuelve true cuando el precio esta dentro del rango minimo y maximo', () => {
+      expect(aptoParaPresupuesto(60000, { min: 50000, max: 70000 })).toBe(true);
+    });
+
+    it('devuelve false cuando el precio es menor al minimo', () => {
+      expect(aptoParaPresupuesto(45000, { min: 50000, max: 70000 })).toBe(false);
+    });
+
+    it('devuelve false cuando el precio supera el maximo', () => {
+      expect(aptoParaPresupuesto(75000, { min: 50000, max: 70000 })).toBe(false);
+    });
+
+    it('admite solo presupuesto maximo', () => {
+      expect(aptoParaPresupuesto(65000, { max: 70000 })).toBe(true);
+      expect(aptoParaPresupuesto(70001, { max: 70000 })).toBe(false);
+    });
+
+    it('admite solo presupuesto minimo', () => {
+      expect(aptoParaPresupuesto(65000, { min: 60000 })).toBe(true);
+      expect(aptoParaPresupuesto(59999, { min: 60000 })).toBe(false);
+    });
+
+    it('devuelve false si el lote no tiene precio', () => {
+      expect(aptoParaPresupuesto(0, { max: 100000 })).toBe(false);
     });
   });
 });

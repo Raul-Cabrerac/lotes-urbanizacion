@@ -17,11 +17,11 @@ type Tono = 'verde' | 'ambar' | 'rojo' | 'gris' | 'azul';
  * lo recibe por la variable `--color-estado` (punto de la insignia, leyenda, contadores...).
  */
 const COLOR_TONO: Record<Tono, string> = {
-  verde: '#2f8a55',
-  ambar: '#e0a21b',
-  rojo: '#cf4a47',
-  gris: '#80867f',
-  azul: '#1d4ed8',
+  verde: '#22c55e',
+  ambar: '#eab308',
+  rojo: '#ef4444',
+  gris: '#9ca3af',
+  azul: '#3b82f6',
 };
 
 interface AspectoEstado {
@@ -49,9 +49,9 @@ export const ASPECTO_ESTADO: Record<Estado, AspectoEstado> = {
   PUBLICADO: aspecto('verde', 'Publicado', 'Publicados'),
   // Reserva (VENCIDA también es un estado de la cuota)
   ACTIVA: aspecto('ambar', 'Activa', 'Activas'),
-  CANCELADA: aspecto('gris', 'Cancelada', 'Canceladas'),
-  VENCIDA: aspecto('rojo', 'Vencida', 'Vencidas'),
-  CONVERTIDA: aspecto('azul', 'Convertida', 'Convertidas en venta'),
+  CANCELADA: aspecto('rojo', 'Cancelada', 'Canceladas'),
+  VENCIDA: aspecto('gris', 'Vencida', 'Vencidas'),
+  CONVERTIDA: aspecto('verde', 'Convertida', 'Convertidas en venta'),
   // Venta
   VIGENTE: aspecto('verde', 'Vigente', 'Vigentes'),
   ANULADA: aspecto('gris', 'Anulada', 'Anuladas'),

@@ -122,6 +122,32 @@ export function PanelProyecto(props: Props) {
           onChange={(e) => props.onBusqueda(e.target.value)}
           data-testid="filtro-busqueda"
         />
+        <input
+          type="number"
+          min="0"
+          step="1000"
+          placeholder="Presupuesto mín"
+          aria-label="Presupuesto mínimo"
+          value={filtros.precioMin ?? ''}
+          onChange={(e) => {
+            const val = e.target.value === '' ? '' : Number(e.target.value);
+            onFiltros((f) => ({ ...f, precioMin: val }));
+          }}
+          data-testid="filtro-precio-min"
+        />
+        <input
+          type="number"
+          min="0"
+          step="1000"
+          placeholder="Presupuesto máx"
+          aria-label="Presupuesto máximo"
+          value={filtros.precioMax ?? ''}
+          onChange={(e) => {
+            const val = e.target.value === '' ? '' : Number(e.target.value);
+            onFiltros((f) => ({ ...f, precioMax: val }));
+          }}
+          data-testid="filtro-precio-max"
+        />
       </div>
 
       <div className="lista-lotes" data-testid="lista-lotes">
