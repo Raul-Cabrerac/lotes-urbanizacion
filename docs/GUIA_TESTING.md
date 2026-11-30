@@ -159,7 +159,7 @@ M1-08 y su perímetro) y `kml_con_errores.kml` (caso negativo: no se importa nad
 | Errores | `acceso-denegado`, `acceso-denegado-volver`, `no-encontrado`, `no-encontrado-volver` |
 | Proyectos | `nuevo-proyecto`, `proyecto-<id>` |
 | Formulario de proyecto | `modal-proyecto`, `proyecto-nombre`, `proyecto-ubicacion`, `proyecto-descripcion`, `proyecto-guardar`, `proyecto-cancelar` |
-| Panel del proyecto | `volver-proyectos`, `proyecto-titulo`, `proyecto-estado`, `editar-proyecto`, `publicar-proyecto`, `contador-<ESTADO>`, `filtro-estado`, `filtro-etapa`, `filtro-manzano`, `filtro-busqueda`, `lista-lotes`, `item-lote-<código>` con `data-estado`, `resumen-manzanos` |
+| Panel del proyecto | `volver-proyectos`, `proyecto-titulo`, `proyecto-estado`, `editar-proyecto`, `publicar-proyecto`, `contador-<ESTADO>`, `filtro-estado`, `filtro-etapa`, `filtro-manzano`, `filtro-busqueda`, `filtro-precio-min`, `filtro-precio-max`, `filtro-presupuesto-error`, `lista-lotes`, `lista-lotes-vacia`, `item-lote-<código>` con `data-estado`, `resumen-manzanos` |
 | Mapa | `mapa`, `mapa-error`, `leyenda`, `poligono-<código>` con `data-estado`, `exportar-kml`, `actualizar-mapa`, `ayuda-asesor` |
 | Dibujo y edición | `dibujar-lote`, `dibujar-limite`, `aviso-dibujo`, `cancelar-dibujo`, `herramienta-dibujo`, `dibujo-vertices`, `vertice-dibujo`, `deshacer-vertice`, `terminar-dibujo`, `aviso-edicion`, `guardar-forma`, `cancelar-forma` |
 | Panel del lote | `panel-lote` con `data-lote`, `detalle-cerrar`, `detalle-codigo`, `detalle-estado`, `detalle-superficie`, `detalle-dimensiones`, `detalle-precio`, `detalle-reserva`, `detalle-anticipo`, `detalle-venta`, `detalle-ver-venta` |

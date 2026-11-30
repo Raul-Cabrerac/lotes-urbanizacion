@@ -138,7 +138,7 @@ Los códigos del dominio están definidos una sola vez en `backend/src/dominio/e
 | `CAMBIO_ESTADO_NO_PERMITIDO` | 422 | `dominio/lote.ts` | A mano solo se bloquea o desbloquea |
 | `PROYECTO_NO_PUBLICADO` | 422 | `dominio/lote.ts` | Reservar o vender en un proyecto en BORRADOR |
 | `LOTE_SIN_PRECIO` | 422 | `dominio/lote.ts` | Reservar o vender un lote sin precio |
-| `CODIGO_LOTE_REQUERIDO` · `PRECIO_INVALIDO` · `SUPERFICIE_INVALIDA` · `TEXTO_DEMASIADO_LARGO` | 422 | `dominio/lote.ts` | Datos comerciales inválidos |
+| `CODIGO_LOTE_REQUERIDO` · `PRECIO_INVALIDO` · `RANGO_PRESUPUESTO_INVALIDO` · `SUPERFICIE_INVALIDA` · `TEXTO_DEMASIADO_LARGO` | 422 | `dominio/lote.ts` | Datos comerciales o rango de presupuesto inválidos |
 | `GEOMETRIA_INVALIDA` | 422 | `dominio/geometria.ts` | Polígono con menos de 3 vértices, coordenadas fuera de rango, etc. |
 | `KML_INVALIDO` · `KML_DATO_INVALIDO` · `KML_CON_ERRORES` | 422 | lector y `ImportacionKmlServicio` | Archivo ilegible, dato inválido, o lista de errores (en `detalles`) |
 | `PROYECTO_YA_PUBLICADO` | 409 | `dominio/proyecto.ts`, `ProyectoServicio` | Publicar dos veces |

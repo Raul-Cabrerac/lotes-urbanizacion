@@ -1,6 +1,12 @@
 import { ErrorConflicto, ErrorNoEncontrado } from '../../dominio/errores';
 import { calcularAreaM2, normalizarPoligono, sugerirDimensiones } from '../../dominio/geometria';
-import { validarCambioEstadoManual, validarLoteEliminable, validarPrecioLoteReservado } from '../../dominio/lote';
+import {
+  esLoteAptoParaPresupuesto,
+  validarCambioEstadoManual,
+  validarLoteEliminable,
+  validarPrecioLoteReservado,
+  validarRangoPresupuesto,
+} from '../../dominio/lote';
 import { resumirPlan } from '../../dominio/planPagos';
 import { validarSinSuperposicion } from '../../dominio/superposicion';
 import type { EstadoLote, Lote } from '../../dominio/tipos';
@@ -18,7 +24,15 @@ export class LoteServicio {
 
   async listar(proyectoId: number, filtros: FiltrosLotes, usuario: UsuarioActual): Promise<Lote[]> {
     await this.proyectos.buscarVisible(proyectoId, usuario);
-    return this.uow.repos.lotes.listarPorProyecto(proyectoId, filtros);
+    const tienePresupuesto = filtros.precioMin !== undefined || filtros.precioMax !== undefined;
+    if (!tienePresupuesto) {
+      return this.uow.repos.lotes.listarPorProyecto(proyectoId, filtros);
+    }
+    const presupuesto = { min: filtros.precioMin, max: filtros.precioMax };
+    validarRangoPresupuesto(presupuesto);
+    if (filtros.estado && filtros.estado !== 'DISPONIBLE') return [];
+    const lotes = await this.uow.repos.lotes.listarPorProyecto(proyectoId, { ...filtros, estado: 'DISPONIBLE' });
+    return lotes.filter((lote) => esLoteAptoParaPresupuesto(lote, presupuesto));
   }
 
   /** Detalle completo de un lote: se carga "bajo demanda" al hacer clic en el polígono (consigna §11). */

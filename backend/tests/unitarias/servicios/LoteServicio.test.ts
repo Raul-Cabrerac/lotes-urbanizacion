@@ -52,6 +52,76 @@ describe('LoteServicio', () => {
       expect(repos.lotes.listarPorProyecto).toHaveBeenCalledWith(1, filtros);
       expect(resultado).toEqual(lotesEsperados);
     });
+
+    it('filtra solo lotes DISPONIBLE con precio mayor a 0 dentro del rango de presupuesto (límites incluidos)', async () => {
+      // Arrange
+      const catalogo = [
+        loteBase({ id: 1, codigo: 'A-01', estado: 'DISPONIBLE', precio: 50000 }),
+        loteBase({ id: 2, codigo: 'A-02', estado: 'DISPONIBLE', precio: 60000 }),
+        loteBase({ id: 3, codigo: 'A-03', estado: 'DISPONIBLE', precio: 70000 }),
+        loteBase({ id: 4, codigo: 'A-04', estado: 'DISPONIBLE', precio: 0 }),
+        loteBase({ id: 5, codigo: 'A-05', estado: 'RESERVADO', precio: 60000 }),
+        loteBase({ id: 6, codigo: 'A-06', estado: 'VENDIDO', precio: 60000 }),
+        loteBase({ id: 7, codigo: 'A-07', estado: 'BLOQUEADO', precio: 60000 }),
+        loteBase({ id: 8, codigo: 'A-08', estado: 'DISPONIBLE', precio: 70001 }),
+      ];
+      const proyectos = { buscarVisible: vi.fn().mockResolvedValue(proyectoBase) };
+      const repos = { lotes: { listarPorProyecto: vi.fn().mockResolvedValue(catalogo) } };
+      const servicio = new LoteServicio(unidadDeTrabajoFalsa(repos), proyectos as unknown as ProyectoServicio, relojEnHoy());
+      // Act
+      const resultado = await servicio.listar(1, { precioMin: 50000, precioMax: 70000 }, usuarioAsesor);
+      // Assert
+      expect(repos.lotes.listarPorProyecto).toHaveBeenCalledWith(1, {
+        precioMin: 50000,
+        precioMax: 70000,
+        estado: 'DISPONIBLE',
+      });
+      expect(resultado.map((l) => l.codigo)).toEqual(['A-01', 'A-02', 'A-03']);
+    });
+
+    it('admite solo presupuesto mínimo, solo presupuesto máximo y rango sin resultados', async () => {
+      // Arrange
+      const catalogo = [
+        loteBase({ id: 1, codigo: 'A-01', estado: 'DISPONIBLE', precio: 0 }),
+        loteBase({ id: 2, codigo: 'A-02', estado: 'DISPONIBLE', precio: 50000 }),
+        loteBase({ id: 3, codigo: 'A-03', estado: 'DISPONIBLE', precio: 80000 }),
+      ];
+      const proyectos = { buscarVisible: vi.fn().mockResolvedValue(proyectoBase) };
+      const repos = { lotes: { listarPorProyecto: vi.fn().mockResolvedValue(catalogo) } };
+      const servicio = new LoteServicio(unidadDeTrabajoFalsa(repos), proyectos as unknown as ProyectoServicio, relojEnHoy());
+      // Act
+      const soloMin = await servicio.listar(1, { precioMin: 60000 }, usuarioAsesor);
+      const soloMax = await servicio.listar(1, { precioMax: 60000 }, usuarioAsesor);
+      const sinResultados = await servicio.listar(1, { precioMin: 90000, precioMax: 120000 }, usuarioAsesor);
+      // Assert
+      expect(soloMin.map((l) => l.codigo)).toEqual(['A-03']);
+      expect(soloMax.map((l) => l.codigo)).toEqual(['A-02']);
+      expect(sinResultados).toEqual([]);
+    });
+
+    it('devuelve lista vacía sin consultar el repositorio cuando se pide presupuesto junto a un estado no disponible', async () => {
+      // Arrange
+      const proyectos = { buscarVisible: vi.fn().mockResolvedValue(proyectoBase) };
+      const repos = { lotes: { listarPorProyecto: vi.fn() } };
+      const servicio = new LoteServicio(unidadDeTrabajoFalsa(repos), proyectos as unknown as ProyectoServicio, relojEnHoy());
+      // Act
+      const resultado = await servicio.listar(1, { estado: 'VENDIDO', precioMax: 80000 }, usuarioAsesor);
+      // Assert
+      expect(resultado).toEqual([]);
+      expect(repos.lotes.listarPorProyecto).not.toHaveBeenCalled();
+    });
+
+    it('lanza RANGO_PRESUPUESTO_INVALIDO sin consultar lotes cuando el presupuesto mínimo supera al máximo', async () => {
+      // Arrange
+      const proyectos = { buscarVisible: vi.fn().mockResolvedValue(proyectoBase) };
+      const repos = { lotes: { listarPorProyecto: vi.fn() } };
+      const servicio = new LoteServicio(unidadDeTrabajoFalsa(repos), proyectos as unknown as ProyectoServicio, relojEnHoy());
+      // Act + Assert
+      await expect(servicio.listar(1, { precioMin: 80000, precioMax: 60000 }, usuarioAsesor)).rejects.toMatchObject({
+        codigo: 'RANGO_PRESUPUESTO_INVALIDO',
+      });
+      expect(repos.lotes.listarPorProyecto).not.toHaveBeenCalled();
+    });
   });
 
   describe('obtenerDetalle', () => {

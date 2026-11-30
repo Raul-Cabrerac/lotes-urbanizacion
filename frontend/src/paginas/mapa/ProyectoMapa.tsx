@@ -42,13 +42,9 @@ type Interaccion =
   | { tipo: 'dialogo-proyecto'; dialogo: DialogoProyecto };
 
 const NORMAL: Interaccion = { tipo: 'normal' };
-<<<<<<< HEAD
-const FILTROS_VACIOS: FiltrosLotes = { estado: '', etapa: '', manzano: '', precioMin: '', precioMax: '' };
-=======
 /** Lo que cambia el color de un lote o los contadores del proyecto. */
 const RECURSOS_DEL_MAPA: readonly RecursoEnVivo[] = ['proyectos', 'lotes', 'reservas', 'ventas'];
-const FILTROS_VACIOS: FiltrosLotes = { estado: '', etapa: '', manzano: '' };
->>>>>>> f3d91903a98dbb477a32a72bfcf259775730adb6
+const FILTROS_VACIOS: FiltrosLotes = { estado: '', etapa: '', manzano: '', precioMin: '', precioMax: '' };
 
 /** Cómo queda el lote después de cada cambio de estado manual, para el aviso. */
 const RESULTADO_CAMBIO: Record<CambioEstadoLote, string> = { bloquear: 'bloqueado', desbloquear: 'desbloqueado' };
@@ -76,19 +72,30 @@ export function ProyectoMapa() {
   const proyecto = useDatos(() => api.proyectos.obtener(proyectoId), [proyectoId]);
   const [filtros, setFiltros] = useState<FiltrosLotes>(FILTROS_VACIOS);
   const [busqueda, setBusqueda] = useState('');
-  // La búsqueda por código se aplica cuando el usuario deja de escribir.
+  // La búsqueda por código y el presupuesto se aplican cuando el usuario deja de escribir.
   const q = useValorDiferido(busqueda);
+  const { estado, etapa, manzano } = filtros;
   const precioMinDiferido = useValorDiferido(filtros.precioMin);
   const precioMaxDiferido = useValorDiferido(filtros.precioMax);
+  const rangoInvertido =
+    precioMinDiferido !== '' &&
+    precioMinDiferido !== undefined &&
+    precioMaxDiferido !== '' &&
+    precioMaxDiferido !== undefined &&
+    precioMinDiferido > precioMaxDiferido;
   const lotes = useDatos(
     () =>
-      api.proyectos.lotes(proyectoId, {
-        ...filtros,
-        q,
-        precioMin: precioMinDiferido,
-        precioMax: precioMaxDiferido,
-      }),
-    [proyectoId, filtros, q, precioMinDiferido, precioMaxDiferido],
+      rangoInvertido
+        ? Promise.resolve([])
+        : api.proyectos.lotes(proyectoId, {
+            estado,
+            etapa,
+            manzano,
+            q,
+            precioMin: precioMinDiferido,
+            precioMax: precioMaxDiferido,
+          }),
+    [proyectoId, estado, etapa, manzano, q, precioMinDiferido, precioMaxDiferido, rangoInvertido],
   );
 
   // El lote seleccionado vive en la URL (?lote=ID) para poder enlazarlo desde otras pantallas.
@@ -191,7 +198,10 @@ export function ProyectoMapa() {
   if (proyecto.error) return <div className="pagina"><MensajeError mensaje={proyecto.error} /></div>;
   if (!proyecto.datos) return <Cargando />;
   const p = proyecto.datos;
-  const sinFiltros = !filtros.estado && !q && !filtros.etapa && !filtros.manzano && !filtros.precioMin && !filtros.precioMax;
+  const tienePresupuesto =
+    (filtros.precioMin !== '' && filtros.precioMin !== undefined) ||
+    (filtros.precioMax !== '' && filtros.precioMax !== undefined);
+  const sinFiltros = !filtros.estado && !q && !filtros.etapa && !filtros.manzano && !tienePresupuesto;
 
   return (
     <div className="pagina-mapa">

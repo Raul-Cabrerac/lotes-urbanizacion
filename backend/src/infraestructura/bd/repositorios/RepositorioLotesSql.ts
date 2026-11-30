@@ -8,12 +8,14 @@ export function crearRepositorioLotes(bd: Consultas): RepositorioLotes {
   return {
     async listarPorProyecto(proyectoId, filtros = {}) {
       const busqueda = filtros.busqueda?.trim();
+      const tienePresupuesto = filtros.precioMin !== undefined || filtros.precioMax !== undefined;
       const { where, parametros } = construirWhere([
         ['proyecto_id = ?', proyectoId],
-        ['estado = ?', filtros.estado],
+        ['estado = ?', tienePresupuesto ? 'DISPONIBLE' : filtros.estado],
         ['manzano = ?', filtros.manzano],
         ['etapa = ?', filtros.etapa],
         ['codigo ILIKE ?', busqueda ? `%${busqueda}%` : undefined],
+        ['precio > ?', tienePresupuesto ? 0 : undefined],
         ['precio >= ?', filtros.precioMin],
         ['precio <= ?', filtros.precioMax],
       ]);

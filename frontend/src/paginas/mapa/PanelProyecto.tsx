@@ -140,7 +140,8 @@ export function PanelProyecto(props: Props) {
           aria-label="Presupuesto mínimo"
           value={filtros.precioMin ?? ''}
           onChange={(e) => {
-            const val = e.target.value === '' ? '' : Number(e.target.value);
+            const numero = e.target.value === '' ? '' : Number(e.target.value);
+            const val = numero === '' || Number.isNaN(numero) ? '' : Math.max(0, numero);
             onFiltros((f) => ({ ...f, precioMin: val }));
           }}
           data-testid="filtro-precio-min"
@@ -153,16 +154,33 @@ export function PanelProyecto(props: Props) {
           aria-label="Presupuesto máximo"
           value={filtros.precioMax ?? ''}
           onChange={(e) => {
-            const val = e.target.value === '' ? '' : Number(e.target.value);
+            const numero = e.target.value === '' ? '' : Number(e.target.value);
+            const val = numero === '' || Number.isNaN(numero) ? '' : Math.max(0, numero);
             onFiltros((f) => ({ ...f, precioMax: val }));
           }}
           data-testid="filtro-precio-max"
         />
       </div>
+      {filtros.precioMin !== '' &&
+        filtros.precioMin !== undefined &&
+        filtros.precioMax !== '' &&
+        filtros.precioMax !== undefined &&
+        filtros.precioMin > filtros.precioMax && (
+          <div className="alerta alerta-error pequeno" role="alert" data-testid="filtro-presupuesto-error">
+            El presupuesto mínimo no puede ser mayor que el máximo.
+          </div>
+        )}
 
       <div className="lista-lotes" data-testid="lista-lotes">
         {!lotes && <Cargando />}
-        {lotes?.length === 0 && <div className="vacio pequeno">Ningún lote coincide con los filtros.</div>}
+        {lotes?.length === 0 && (
+          <div className="vacio pequeno" data-testid="lista-lotes-vacia">
+            {(filtros.precioMin !== '' && filtros.precioMin !== undefined) ||
+            (filtros.precioMax !== '' && filtros.precioMax !== undefined)
+              ? 'Ningún lote disponible coincide con el presupuesto indicado.'
+              : 'Ningún lote coincide con los filtros.'}
+          </div>
+        )}
         {pagina?.elementos.map((l) => (
           <button
             key={l.id}

@@ -159,3 +159,70 @@ describe('POST /api/proyectos/:id/lotes · unicidad concurrente', () => {
     expect(respuesta.body.error.codigo).toBe('CODIGO_LOTE_DUPLICADO');
   });
 });
+
+describe('GET /api/proyectos/:id/lotes · filtro de rango de presupuesto', () => {
+  let app: AppInterceptable;
+  let adminToken: string;
+  let asesorToken: string;
+
+  beforeEach(async () => {
+    app = await crearAppInterceptable();
+    adminToken = await iniciarSesionComo(app, 'ADMIN');
+    asesorToken = await iniciarSesionComo(app, 'ASESOR');
+  });
+
+  afterEach(async () => {
+    await app.cerrar();
+  });
+
+  it('devuelve únicamente lotes DISPONIBLE con precio mayor a 0 dentro del rango, excluyendo reservado, vendido, bloqueado y sin precio', async () => {
+    // Arrange: en Los Jardines del Urubó hay B-05 (RESERVADO, 70.000), B-02 (VENDIDO, 68.000), C-06 (BLOQUEADO, 64.000)
+    // y agregamos un lote disponible sin precio (0) para verificar que también se excluye.
+    const proyecto = await buscarProyecto(app, adminToken, PROYECTO_PUBLICADO);
+    await request(app.express)
+      .post(`/api/proyectos/${proyecto.id}/lotes`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ codigo: 'Z-00', precio: 0, geometria: GEOMETRIA_LOTE })
+      .expect(201);
+    // Act
+    const soloMax = await request(app.express)
+      .get(`/api/proyectos/${proyecto.id}/lotes?precioMax=70000`)
+      .set('Authorization', `Bearer ${asesorToken}`)
+      .expect(200);
+    const ambosLimites = await request(app.express)
+      .get(`/api/proyectos/${proyecto.id}/lotes?precioMin=64000&precioMax=70000`)
+      .set('Authorization', `Bearer ${asesorToken}`)
+      .expect(200);
+    const sinResultados = await request(app.express)
+      .get(`/api/proyectos/${proyecto.id}/lotes?precioMin=200000&precioMax=300000`)
+      .set('Authorization', `Bearer ${asesorToken}`)
+      .expect(200);
+    // Assert
+    const lotesMax = soloMax.body as { codigo: string; estado: string; precio: number }[];
+    expect(lotesMax.length).toBeGreaterThan(0);
+    expect(lotesMax.every((l) => l.estado === 'DISPONIBLE' && l.precio > 0 && l.precio <= 70000)).toBe(true);
+    expect(lotesMax.map((l) => l.codigo)).not.toContain('Z-00');
+    expect(lotesMax.map((l) => l.codigo)).not.toContain('B-05');
+    expect(lotesMax.map((l) => l.codigo)).not.toContain('B-02');
+    expect(lotesMax.map((l) => l.codigo)).not.toContain('C-06');
+
+    const lotesRango = ambosLimites.body as { codigo: string; estado: string; precio: number }[];
+    expect(lotesRango.length).toBeGreaterThan(0);
+    expect(lotesRango.every((l) => l.estado === 'DISPONIBLE' && l.precio >= 64000 && l.precio <= 70000)).toBe(true);
+    expect(lotesRango.some((l) => l.precio === 64000)).toBe(true);
+    expect(lotesRango.some((l) => l.precio === 70000)).toBe(true);
+    expect(sinResultados.body).toEqual([]);
+  });
+
+  it('responde 422 RANGO_PRESUPUESTO_INVALIDO cuando precioMin supera a precioMax', async () => {
+    // Arrange
+    const proyecto = await buscarProyecto(app, adminToken, PROYECTO_PUBLICADO);
+    // Act
+    const respuesta = await request(app.express)
+      .get(`/api/proyectos/${proyecto.id}/lotes?precioMin=80000&precioMax=60000`)
+      .set('Authorization', `Bearer ${asesorToken}`);
+    // Assert
+    expect(respuesta.status).toBe(422);
+    expect(respuesta.body.error.codigo).toBe('RANGO_PRESUPUESTO_INVALIDO');
+  });
+});

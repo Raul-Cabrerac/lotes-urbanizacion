@@ -42,14 +42,38 @@ export function tienePrecio(precio: number): boolean {
   return comparar(precio, 0) > 0;
 }
 
-export function aptoParaPresupuesto(
-  precio: number,
-  presupuesto: { min?: number; max?: number },
-): boolean {
+export interface RangoPresupuesto {
+  min?: number;
+  max?: number;
+}
+
+export function aptoParaPresupuesto(precio: number, presupuesto: RangoPresupuesto): boolean {
   if (!tienePrecio(precio)) return false;
   if (presupuesto.min !== undefined && comparar(precio, presupuesto.min) < 0) return false;
   if (presupuesto.max !== undefined && comparar(precio, presupuesto.max) > 0) return false;
   return true;
+}
+
+/** Valida que el rango de presupuesto no esté invertido (mínimo mayor que máximo). */
+export function validarRangoPresupuesto(presupuesto: RangoPresupuesto): void {
+  if (
+    presupuesto.min !== undefined &&
+    presupuesto.max !== undefined &&
+    comparar(presupuesto.min, presupuesto.max) > 0
+  ) {
+    throw new ErrorReglaNegocio(
+      'RANGO_PRESUPUESTO_INVALIDO',
+      'El presupuesto mínimo no puede ser mayor que el presupuesto máximo.',
+    );
+  }
+}
+
+/** Regla de búsqueda por presupuesto: solo lotes DISPONIBLE con precio apto para el rango. */
+export function esLoteAptoParaPresupuesto(
+  lote: Pick<LoteComercial, 'estado' | 'precio'>,
+  presupuesto: RangoPresupuesto,
+): boolean {
+  return lote.estado === 'DISPONIBLE' && aptoParaPresupuesto(lote.precio, presupuesto);
 }
 
 /**

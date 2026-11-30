@@ -50,6 +50,7 @@ export const CODIGOS_ERROR = {
   CODIGO_LOTE_REQUERIDO: 'reglaNegocio',
   TEXTO_DEMASIADO_LARGO: 'reglaNegocio',
   PRECIO_INVALIDO: 'reglaNegocio',
+  RANGO_PRESUPUESTO_INVALIDO: 'reglaNegocio',
   SUPERFICIE_INVALIDA: 'reglaNegocio',
   GEOMETRIA_INVALIDA: 'reglaNegocio',
   KML_INVALIDO: 'reglaNegocio',

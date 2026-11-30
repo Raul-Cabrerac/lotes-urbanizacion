@@ -2,12 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { MONTO_MAXIMO } from '../../../src/dominio/dinero';
 import {
-<<<<<<< HEAD
   aptoParaPresupuesto,
-=======
+  esLoteAptoParaPresupuesto,
   LARGO_MAXIMO,
   OPERACIONES_LOTE,
->>>>>>> f3d91903a98dbb477a32a72bfcf259775730adb6
   operacionesDelLote,
   tienePrecio,
   validarCambioEstadoManual,
@@ -16,6 +14,7 @@ import {
   validarLoteReservable,
   validarLoteVendible,
   validarPrecioLoteReservado,
+  validarRangoPresupuesto,
 } from '../../../src/dominio/lote';
 import type { EstadoLote, EstadoProyecto } from '../../../src/dominio/tipos';
 
@@ -154,33 +153,128 @@ describe('lote', () => {
     });
   });
 
-<<<<<<< HEAD
   describe('aptoParaPresupuesto', () => {
-    it('devuelve true cuando el precio esta dentro del rango minimo y maximo', () => {
-      expect(aptoParaPresupuesto(60000, { min: 50000, max: 70000 })).toBe(true);
+    it('devuelve true cuando el precio está dentro del rango mínimo y máximo', () => {
+      // Arrange
+      const presupuesto = { min: 50000, max: 70000 };
+      // Act
+      const resultado = aptoParaPresupuesto(60000, presupuesto);
+      // Assert
+      expect(resultado).toBe(true);
     });
 
-    it('devuelve false cuando el precio es menor al minimo', () => {
-      expect(aptoParaPresupuesto(45000, { min: 50000, max: 70000 })).toBe(false);
+    it('devuelve true cuando el precio es igual al mínimo o al máximo (límite)', () => {
+      // Arrange
+      const presupuesto = { min: 50000, max: 70000 };
+      // Act
+      const enMinimo = aptoParaPresupuesto(50000, presupuesto);
+      const enMaximo = aptoParaPresupuesto(70000, presupuesto);
+      // Assert
+      expect(enMinimo).toBe(true);
+      expect(enMaximo).toBe(true);
     });
 
-    it('devuelve false cuando el precio supera el maximo', () => {
-      expect(aptoParaPresupuesto(75000, { min: 50000, max: 70000 })).toBe(false);
+    it('devuelve false cuando el precio es menor al mínimo', () => {
+      // Arrange
+      const presupuesto = { min: 50000, max: 70000 };
+      // Act
+      const resultado = aptoParaPresupuesto(45000, presupuesto);
+      // Assert
+      expect(resultado).toBe(false);
     });
 
-    it('admite solo presupuesto maximo', () => {
-      expect(aptoParaPresupuesto(65000, { max: 70000 })).toBe(true);
-      expect(aptoParaPresupuesto(70001, { max: 70000 })).toBe(false);
+    it('devuelve false cuando el precio supera el máximo', () => {
+      // Arrange
+      const presupuesto = { min: 50000, max: 70000 };
+      // Act
+      const resultado = aptoParaPresupuesto(75000, presupuesto);
+      // Assert
+      expect(resultado).toBe(false);
     });
 
-    it('admite solo presupuesto minimo', () => {
-      expect(aptoParaPresupuesto(65000, { min: 60000 })).toBe(true);
-      expect(aptoParaPresupuesto(59999, { min: 60000 })).toBe(false);
+    it('admite solo presupuesto máximo', () => {
+      // Arrange
+      const presupuesto = { max: 70000 };
+      // Act
+      const dentro = aptoParaPresupuesto(65000, presupuesto);
+      const fuera = aptoParaPresupuesto(70001, presupuesto);
+      // Assert
+      expect(dentro).toBe(true);
+      expect(fuera).toBe(false);
+    });
+
+    it('admite solo presupuesto mínimo', () => {
+      // Arrange
+      const presupuesto = { min: 60000 };
+      // Act
+      const dentro = aptoParaPresupuesto(65000, presupuesto);
+      const fuera = aptoParaPresupuesto(59999, presupuesto);
+      // Assert
+      expect(dentro).toBe(true);
+      expect(fuera).toBe(false);
     });
 
     it('devuelve false si el lote no tiene precio', () => {
-      expect(aptoParaPresupuesto(0, { max: 100000 })).toBe(false);
-=======
+      // Arrange
+      const presupuesto = { max: 100000 };
+      // Act
+      const resultado = aptoParaPresupuesto(0, presupuesto);
+      // Assert
+      expect(resultado).toBe(false);
+    });
+
+    it('devuelve false cuando el rango está invertido (mínimo mayor que máximo)', () => {
+      // Arrange
+      const presupuesto = { min: 80000, max: 60000 };
+      // Act
+      const resultado = aptoParaPresupuesto(70000, presupuesto);
+      // Assert
+      expect(resultado).toBe(false);
+    });
+  });
+
+  describe('esLoteAptoParaPresupuesto', () => {
+    it.each([
+      ['RESERVADO', 65000],
+      ['VENDIDO', 65000],
+      ['BLOQUEADO', 65000],
+      ['DISPONIBLE', 0],
+    ] as const)('devuelve false para un lote %s con precio %i', (estado, precio) => {
+      // Arrange
+      const candidato = lote(estado, precio);
+      // Act
+      const resultado = esLoteAptoParaPresupuesto(candidato, { min: 50000, max: 80000 });
+      // Assert
+      expect(resultado).toBe(false);
+    });
+
+    it('devuelve true solo para un lote DISPONIBLE cuyo precio cumple el presupuesto', () => {
+      // Arrange
+      const candidato = lote('DISPONIBLE', 65000);
+      // Act
+      const resultado = esLoteAptoParaPresupuesto(candidato, { min: 65000, max: 65000 });
+      // Assert
+      expect(resultado).toBe(true);
+    });
+  });
+
+  describe('validarRangoPresupuesto', () => {
+    it('acepta solo mínimo, solo máximo, ambos iguales o rango ascendente', () => {
+      // Arrange + Act + Assert
+      expect(() => validarRangoPresupuesto({ min: 50000 })).not.toThrow();
+      expect(() => validarRangoPresupuesto({ max: 70000 })).not.toThrow();
+      expect(() => validarRangoPresupuesto({ min: 60000, max: 60000 })).not.toThrow();
+      expect(() => validarRangoPresupuesto({ min: 50000, max: 70000 })).not.toThrow();
+    });
+
+    it('lanza RANGO_PRESUPUESTO_INVALIDO cuando el mínimo es mayor que el máximo', () => {
+      // Arrange
+      const validar = () => validarRangoPresupuesto({ min: 80000, max: 60000 });
+      // Act + Assert
+      expect(validar).toThrow(expect.objectContaining({ codigo: 'RANGO_PRESUPUESTO_INVALIDO' }));
+    });
+  });
+
   describe('validarCambioEstadoManual', () => {
     it.each([
       ['DISPONIBLE', 'BLOQUEADO', OPERACIONES_LOTE.bloquear],
@@ -551,7 +645,6 @@ describe('lote', () => {
       expect(validar).toThrow(
         expect.objectContaining({ codigo: 'SUPERFICIE_INVALIDA' }),
       );
->>>>>>> f3d91903a98dbb477a32a72bfcf259775730adb6
     });
   });
 });
